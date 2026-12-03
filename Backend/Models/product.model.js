@@ -52,6 +52,10 @@ const productSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    videos: {
+      type: [String],
+      default: [],
+    },
     categories: {
       type: [productCategorySchema],
       default: [],

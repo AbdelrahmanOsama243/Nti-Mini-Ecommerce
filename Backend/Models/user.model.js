@@ -24,13 +24,13 @@ const userSchema = new mongoose.Schema(
         },
         addresses: [
             {
-                type: Schema.Types.ObjectId,
+                type: mongoose.Schema.Types.ObjectId,
                 ref: "Address",
             },
         ],
         phoneNumbers: [
             {
-                type: Schema.Types.ObjectId,
+                type: mongoose.Schema.Types.ObjectId,
                 ref: "PhoneNumber",
                 unique: true,
             },
@@ -56,7 +56,7 @@ const userSchema = new mongoose.Schema(
 userSchema.pre("save", async function () {
     if (!this.isModified("password")) return;
 
-    this.password = await bcrypt.hash(this.password, 1);
+    this.password = await bcrypt.hash(this.password, 12);
 });
 userSchema.methods.comparePassword = async function (password) {
     return await bcrypt.compare(password, this.password);

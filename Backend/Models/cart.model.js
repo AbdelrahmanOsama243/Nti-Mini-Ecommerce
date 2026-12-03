@@ -1,74 +1,78 @@
-const mongoose = require('mongoose')
+const mongoose = require('mongoose');
+const { Schema } = mongoose;
 
 const cartProductsSchema = new mongoose.Schema(
-    {
-        product: {
-            type: Schema.Types.ObjectId,
-            ref: "Product",
-            required: true,
-        },
-        quantity: {
-            type: Number,
-            required: true,
-            min: 1,
-            validate: {
-                validator: Number.isInteger,
-                message: "Quantity must be an integer.",
-            },
-        },
-        price: {
-            type: Number,
-            required: true,
-            min: 0,
-        },
-        previousPrice: {
-            type: Number,
-            default: null,
-            min: 0,
-        },
-        isPriceChanged: {
-            type: Boolean,
-            default: false,
-        },
+  {
+    product: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
     },
-    {
-        _id: false,
-    }
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+      validate: {
+        validator: Number.isInteger,
+        message: "Quantity must be an integer.",
+      },
+    },
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    previousPrice: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    isPriceChanged: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    _id: false,
+  }
 );
 
-const cartSchema = new mongoose.Schema({
+const cartSchema = new mongoose.Schema(
+  {
     userId: {
-        type: Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     products: {
-        type: [cartProductSchema],
-        default: [],
+      type: [cartProductsSchema],
+      default: [],
     },
     Totalprice: {
-        type: Number,
-        default: 0,
-        min: 0,
+      type: Number,
+      default: 0,
+      min: 0,
     },
     isDeleted: {
-        type: Boolean,
-        default: false,
+      type: Boolean,
+      default: false,
     },
     deletedAt: {
-        type: Date,
-        default: null,
+      type: Date,
+      default: null,
     },
-},
-    {
-        timestamps: true,
-    })
+  },
+  {
+    timestamps: true,
+  }
+);
 
 cartSchema.pre("validate", function () {
-    this.Totalprice = this.products.reduce(
-        (total, item) => total + item.quantity * item.price,
-        0
-    );
+  this.Totalprice = this.products.reduce(
+    (total, item) => total + item.quantity * item.price,
+    0
+  );
 });
+
 cartSchema.index({ userId: 1, isDeleted: 1, deletedAt: 1 });
-module.exports = mongoose.model('Cart', cartSchema)
+module.exports = mongoose.model('Cart', cartSchema);
