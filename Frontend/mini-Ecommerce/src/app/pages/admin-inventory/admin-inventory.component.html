@@ -1,0 +1,72 @@
+<section class="admin-inventory-page">
+  <div class="list-header">
+    <h1>Inventory</h1>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back to Dashboard
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading inventory&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadProducts()">Try again</button>
+  } @else {
+    <div class="stats-cards">
+      <div class="stat-card">
+        <h3>Total Products</h3>
+        <p class="stat-value">{{ total() }}</p>
+      </div>
+      <div class="stat-card">
+        <h3>Low Stock on This Page</h3>
+        <p class="stat-value">{{ lowStockCount() }}</p>
+      </div>
+      <div class="stat-card">
+        <h3>Out of Stock on This Page</h3>
+        <p class="stat-value">{{ outOfStockCount() }}</p>
+      </div>
+    </div>
+
+    @if (products().length === 0) {
+      <div class="empty">
+        <p>No products found.</p>
+      </div>
+    } @else {
+      <div class="table-scroll"><table class="inventory-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th>Price</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of products(); track product._id) {
+            <tr>
+              <td>{{ product.name }}</td>
+              <td>{{ product.stock }}</td>
+              <td>
+                <span class="stock-badge" [class]="'stock-' + stockStatus(product.stock)">
+                  {{ stockStatus(product.stock) }}
+                </span>
+              </td>
+              <td>{{ product.price | currency }}</td>
+              <td class="actions-cell">
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  (click)="goToEditProduct(product._id)"
+                >
+                  Edit Stock
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+      @if (totalPages() > 1) { <nav class="pagination" aria-label="Inventory pages"><button class="btn" type="button" (click)="goToPage(page()-1)" [disabled]="page() <= 1">Previous</button><span>Page {{ page() }} of {{ totalPages() }}</span><button class="btn" type="button" (click)="goToPage(page()+1)" [disabled]="page() >= totalPages()">Next</button></nav> }
+    }
+  }
+</section>

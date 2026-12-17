@@ -1,0 +1,130 @@
+<section class="cart-page">
+  <div class="cart-header">
+    <h1>Your Cart</h1>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading cart&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else if (merging()) {
+    <div class="loader">Merging your guest cart&hellip;</div>
+  } @else if (mergeError()) {
+    <div class="alert alert-error">{{ mergeError() }}</div>
+  } @else if (items().length === 0) {
+    <div class="empty">
+      <p>Your cart is empty.</p>
+      @if (isAuthenticated()) {
+        <button class="btn btn-outline" type="button" (click)="continueShopping()">
+          Continue shopping
+        </button>
+      } @else {
+        <p class="guest-hint">
+          Log in or register to save your cart and proceed to checkout.
+        </p>
+        <div class="guest-actions">
+          <button class="btn" type="button" (click)="goToLogin()">Login</button>
+          <button class="btn btn-outline" type="button" (click)="goToRegister()">Register</button>
+        </div>
+      }
+    </div>
+  } @else {
+    <ul class="cart-list">
+      @for (item of items(); track item.productId) {
+        <li class="cart-item">
+          <div class="item-image">
+            @if (item.image) {
+              <img [src]="item.image | mediaUrl" [alt]="item.name" class="product-thumb" />
+            } @else {
+              <div class="product-thumb placeholder">-</div>
+            }
+          </div>
+          <div class="item-details">
+            <h3 class="item-name">{{ item.name }}</h3>
+            <p class="item-stock" [class]="'item-stock ' + (item.available ? 'in-stock' : 'out-of-stock')">
+              @if (item.available) {
+                In stock: {{ item.stock }}
+              } @else {
+                Out of stock
+              }
+            </p>
+            <div class="item-price">
+              @if (item.isPriceChanged && item.previousPrice != null && item.previousPrice > 0) {
+                <span class="price previous">{{ item.previousPrice | number:'1.2-2' }}</span>
+                <span class="price current" [class]="item.price > item.previousPrice ? 'price-up' : 'price-down'">
+                  {{ item.price | number:'1.2-2' }}
+                </span>
+                <span class="price-flag" [class]="item.price > item.previousPrice ? 'price-flag-up' : 'price-flag-down'">
+                  @if (item.price > item.previousPrice) {
+                    Price increased
+                  } @else {
+                    Price decreased
+                  }
+                </span>
+              } @else {
+                <span class="price current">{{ item.price | number:'1.2-2' }}</span>
+              }
+            </div>
+            <div class="item-quantity">
+              <label class="quantity-label">Quantity</label>
+              <button
+                class="qty-btn qty-decrease"
+                type="button"
+                [disabled]="isUpdating(item.productId) || item.quantity <= 1 || !item.available"
+                (click)="changeQuantity(item, -1)"
+              >
+                &minus;
+              </button>
+              <input
+                class="qty-input"
+                type="number"
+                min="1"
+                [max]="item.available ? item.stock : 1"
+                [value]="item.quantity"
+                [disabled]="isUpdating(item.productId)"
+                (input)="setQuantity(item, $any($event.target).valueAsNumber)"
+              />
+              <button
+                class="qty-btn qty-increase"
+                type="button"
+                [disabled]="isUpdating(item.productId) || item.quantity >= item.stock || !item.available"
+                (click)="changeQuantity(item, 1)"
+              >
+                &plus;
+              </button>
+              @if (item.source === 'database' && !item.available) {
+                <span class="hint">Cannot increase: out of stock</span>
+              }
+            </div>
+            <button class="btn btn-remove" type="button" (click)="removeItem(item)" [disabled]="isUpdating(item.productId)">
+              Remove
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="cart-footer">
+      <div class="item-count">Items: {{ itemCount() }}</div>
+      <div class="footer-actions">
+        @if (!isAuthenticated()) {
+          <p class="guest-checkout-hint">
+            Guest checkout is not allowed. Please log in or register to continue.
+          </p>
+          <div class="guest-auth-actions">
+            <button class="btn" type="button" (click)="goToLogin()">Login to checkout</button>
+            <button class="btn btn-outline" type="button" (click)="goToRegister()">Register to checkout</button>
+          </div>
+        } @else {
+          <button class="btn btn-primary" type="button" (click)="goToCheckout()" [disabled]="loading()">
+            Proceed to Checkout (COD)
+          </button>
+        }
+        <button class="btn btn-outline" type="button" (click)="clearCart()" [disabled]="loading() || updating().size > 0">
+          Clear Cart
+        </button>
+      </div>
+    </div>
+  }
+</section>
+@if (pendingClear()) { <app-confirmation-dialog title="Clear your cart?" message="All products will be removed from your cart. This cannot be undone." confirmLabel="Clear cart" cancelLabel="Keep items" [destructive]="true" (confirmed)="confirmClearCart()" (dismissed)="cancelClearCart()" /> }

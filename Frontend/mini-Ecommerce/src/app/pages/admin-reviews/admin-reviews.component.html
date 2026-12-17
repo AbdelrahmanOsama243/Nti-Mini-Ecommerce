@@ -1,0 +1,82 @@
+<section class="admin-reviews-page">
+  <div class="admin-header">
+    <div><p class="eyebrow">COMMUNITY VOICE</p><h1>Testimonials</h1></div>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading reviews&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadReviews()">Try again</button>
+  } @else if (reviews().length === 0) {
+    <div class="empty">
+      <p>No reviews found.</p>
+    </div>
+  } @else {
+    <div class="table-scroll"><table class="reviews-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Rating</th>
+          <th>Comment</th>
+          <th>Visibility</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (review of reviews(); track review._id) {
+          <tr>
+            <td>{{ customerName(review) }}</td>
+            <td>
+              <div class="rating-display">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <span class="star" [class.filled]="star <= review.rating">&starf;</span>
+                }
+              </div>
+            </td>
+            <td class="comment-cell">{{ review.comment }}</td>
+            <td>
+              <span class="visibility-badge" [class]="'visibility-' + (review.isVisible ? 'visible' : 'hidden')">
+                {{ visibilityLabel(review) }}
+              </span>
+            </td>
+            <td>{{ review.createdAt }}</td>
+            <td class="actions-cell">
+              <button
+                class="btn btn-outline btn-visibility"
+                type="button"
+                (click)="toggleVisibility(review)"
+                [disabled]="isToggling(review._id)"
+              >
+                {{ isToggling(review._id) ? '...' : review.isVisible ? 'Hide' : 'Show' }}
+              </button>
+              <button
+                class="btn btn-danger btn-delete"
+                type="button"
+                (click)="deleteReview(review._id)"
+                [disabled]="isDeleting(review._id)"
+              >
+                {{ isDeleting(review._id) ? 'Deleting...' : 'Delete' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+
+    <div class="pagination">
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+        &laquo; Prev
+      </button>
+      <span class="page-info">Page {{ page() }} of {{ totalPages() }}</span>
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() || totalPages() === 0">
+        Next &raquo;
+      </button>
+    </div>
+  }
+</section>
+@if (pendingDeleteId()) { <app-confirmation-dialog title="Delete this testimonial?" message="This action removes the testimonial using the existing soft-delete workflow." confirmLabel="Delete testimonial" cancelLabel="Keep testimonial" [destructive]="true" (confirmed)="confirmDelete()" (dismissed)="cancelDelete()" /> }

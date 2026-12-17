@@ -1,5 +1,92 @@
-const { ProductRepo, MainCategoryRepo, SubCategoryRepo } = require('../Repos');
+const { ProductRepo, MainCategoryRepo, SubCategoryRepo, CartRepo } = require('../Repos');
+const { Cart, Order } = require('../Models/index');
 const { validate, productSchema, updateProductSchema, updateProductStockSchema, objectId, paginationSchema, replaceMediaSchema, deleteMediaSchema } = require('../Utilities/validations');
+const fs = require('fs');
+const path = require('path');
+
+const cleanupUploadedFiles = (files = {}) => {
+  for (const file of Object.values(files).flat()) {
+    if (!file.path) continue;
+    fs.unlink(file.path, (error) => {
+      if (error && error.code !== 'ENOENT') {
+        console.error('Error cleaning uploaded media:', error.message);
+      }
+    });
+  }
+};
+
+const getLocalUploadPath = (mediaPath) => {
+  if (typeof mediaPath !== 'string' || !mediaPath.startsWith('/uploads/')) {
+    return null;
+  }
+
+  const uploadsRoot = path.resolve(__dirname, '..', 'uploads');
+  const relativeMediaPath = mediaPath.slice('/uploads/'.length).split(/[?#]/, 1)[0];
+  const localPath = path.resolve(uploadsRoot, relativeMediaPath);
+  const relativePath = path.relative(uploadsRoot, localPath);
+  if (
+    !relativePath
+    || relativePath === '..'
+    || relativePath.startsWith(`..${path.sep}`)
+    || path.isAbsolute(relativePath)
+  ) {
+    return null;
+  }
+
+  return localPath;
+};
+
+const deleteLocalUpload = (mediaPath) => {
+  const filePath = getLocalUploadPath(mediaPath);
+  if (!filePath) return;
+
+  fs.unlink(filePath, (error) => {
+    if (error && error.code !== 'ENOENT') {
+      console.error('Error deleting uploaded media:', error.message);
+    }
+  });
+};
+
+const validateCategoryAssignments = async (categories) => {
+  for (const cat of categories) {
+    const mainCatId = cat.mainCategory && cat.mainCategory._id
+      ? cat.mainCategory._id
+      : cat.mainCategory;
+    const subCatId = cat.subCategory && cat.subCategory._id
+      ? cat.subCategory._id
+      : cat.subCategory;
+
+    const mainCat = await MainCategoryRepo.getById(mainCatId);
+    if (!mainCat || mainCat.isDeleted || mainCat.isVisible === false) {
+      return `Main category does not exist or is not active.`;
+    }
+
+    const subCat = await SubCategoryRepo.getById(subCatId);
+    if (!subCat || subCat.isDeleted || subCat.isVisible === false) {
+      return `Subcategory does not exist or is not active.`;
+    }
+
+    // Resolve subcategory IDs from the parent's list, handling both raw
+    // ObjectIds and populated subcategory objects.
+    const rawSubs = Array.isArray(mainCat.subcategories) ? mainCat.subcategories : [];
+    const mainSubIds = rawSubs.map((id) => {
+      if (id && typeof id === 'object' && id._id) return id._id.toString();
+      return id.toString();
+    });
+    const linkedInMain = mainSubIds.includes(subCatId.toString());
+    const legacyParentMatch =
+      mainSubIds.length === 0 &&
+      subCat.maincategory &&
+      subCat.maincategory.toString() === mainCatId.toString();
+
+    if (!linkedInMain && !legacyParentMatch) {
+      const mainName = mainCat.name || 'Unknown';
+      const subName = subCat.name || 'Unknown';
+      return `The selected Subcategory "${subName}" is not associated with the selected Main Category "${mainName}". Please review your selections.`;
+    }
+  }
+  return null;
+};
 
 const getProducts = async (req, res, next) => {
   try {
@@ -62,6 +149,79 @@ const getProducts = async (req, res, next) => {
   }
 };
 
+const getAdminProducts = async (req, res, next) => {
+  try {
+    const { isValid, value } = validate(paginationSchema, req.query);
+    const options = isValid ? value : { page: 1, limit: 10 };
+
+    const {
+      search,
+      mainCategory,
+      subCategory,
+      season,
+      isNew,
+      isBestSeller,
+      isVisible,
+      isDeleted,
+    } = req.query;
+
+    let filter = { isDeleted: isDeleted !== undefined ? isDeleted === 'true' : false };
+
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    if (mainCategory) {
+      const { isValid: idValid } = validate(objectId, mainCategory);
+      if (!idValid) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid main category ID format.',
+        });
+      }
+      filter['categories.mainCategory'] = mainCategory;
+
+      if (subCategory) {
+        const { isValid: subIdValid } = validate(objectId, subCategory);
+        if (!subIdValid) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid subcategory ID format.',
+          });
+        }
+        filter['categories.subCategory'] = subCategory;
+      }
+    }
+
+    if (season) {
+      filter.seasons = { $in: [season, 'all_seasons'] };
+    }
+
+    if (isNew === 'true') filter.isNew = true;
+    if (isBestSeller === 'true') filter.isBestSeller = true;
+    if (isVisible === 'true') filter.isVisible = true;
+    if (isVisible === 'false') filter.isVisible = false;
+
+    const result = await ProductRepo.findProductsWithPagination(filter, options);
+
+    res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getProductById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -90,6 +250,34 @@ const getProductById = async (req, res, next) => {
   }
 };
 
+const getAdminProductById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { isValid: idValid } = validate(objectId, id);
+    if (!idValid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid product ID format.',
+      });
+    }
+
+    const product = await ProductRepo.getById(id);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      product,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createProduct = async (req, res, next) => {
   try {
     const { isValid, message, value } = validate(productSchema, req.body);
@@ -100,32 +288,15 @@ const createProduct = async (req, res, next) => {
       });
     }
 
-    const { name, description, price, stock, images, categories, seasons, isNew, isBestSeller } = value;
+    const { name, description, price, stock, images, categories, seasons, isNew, isBestSeller, isVisible } = value;
 
     if (categories && categories.length > 0) {
-      for (const cat of categories) {
-        const mainCat = await MainCategoryRepo.getById(cat.mainCategory);
-        if (!mainCat || mainCat.isDeleted) {
-          return res.status(400).json({
-            success: false,
-            message: `Main category ${cat.mainCategory} does not exist or is deleted.`,
-          });
-        }
-
-        const subCat = await SubCategoryRepo.getById(cat.subCategory);
-        if (!subCat || subCat.isDeleted) {
-          return res.status(400).json({
-            success: false,
-            message: `Subcategory ${cat.subCategory} does not exist or is deleted.`,
-          });
-        }
-
-        if (!mainCat.subcategories.includes(cat.subCategory)) {
-          return res.status(400).json({
-            success: false,
-            message: `Subcategory ${cat.subCategory} is not associated with main category ${cat.mainCategory}.`,
-          });
-        }
+      const categoryError = await validateCategoryAssignments(categories);
+      if (categoryError) {
+        return res.status(400).json({
+          success: false,
+          message: categoryError,
+        });
       }
     }
 
@@ -139,7 +310,7 @@ const createProduct = async (req, res, next) => {
       seasons,
       isNew: isNew || false,
       isBestSeller: isBestSeller || false,
-      isVisible: true,
+      isVisible: isVisible !== false,
     });
 
     res.status(201).json({
@@ -179,32 +350,15 @@ const updateProduct = async (req, res, next) => {
       });
     }
 
-    const { name, description, price, stock, images, categories, seasons, isNew, isBestSeller } = value;
+    const { name, description, price, stock, images, categories, seasons, isNew, isBestSeller, isVisible } = value;
 
     if (categories && categories.length > 0) {
-      for (const cat of categories) {
-        const mainCat = await MainCategoryRepo.getById(cat.mainCategory);
-        if (!mainCat || mainCat.isDeleted) {
-          return res.status(400).json({
-            success: false,
-            message: `Main category ${cat.mainCategory} does not exist or is deleted.`,
-          });
-        }
-
-        const subCat = await SubCategoryRepo.getById(cat.subCategory);
-        if (!subCat || subCat.isDeleted) {
-          return res.status(400).json({
-            success: false,
-            message: `Subcategory ${cat.subCategory} does not exist or is deleted.`,
-          });
-        }
-
-        if (!mainCat.subcategories.includes(cat.subCategory)) {
-          return res.status(400).json({
-            success: false,
-            message: `Subcategory ${cat.subCategory} is not associated with main category ${cat.mainCategory}.`,
-          });
-        }
+      const categoryError = await validateCategoryAssignments(categories);
+      if (categoryError) {
+        return res.status(400).json({
+          success: false,
+          message: categoryError,
+        });
       }
     }
 
@@ -213,12 +367,32 @@ const updateProduct = async (req, res, next) => {
     if (price !== undefined) product.price = price;
     if (stock !== undefined) product.stock = stock;
     if (images) product.images = images;
-    if (categories) product.categories = categories;
+    if (categories !== undefined) product.categories = categories;
     if (seasons) product.seasons = seasons;
     if (isNew !== undefined) product.isNew = isNew;
     if (isBestSeller !== undefined) product.isBestSeller = isBestSeller;
+    if (isVisible !== undefined) product.isVisible = isVisible;
 
     const updatedProduct = await product.save();
+
+    // Sync prices in active carts and pending orders containing this product
+    const affectedCarts = await Cart.find({
+      'products.product': product._id,
+      isDeleted: false,
+    });
+    const latestMap = { [product._id.toString()]: product };
+    for (const cart of affectedCarts) {
+      await CartRepo.syncProductPrices(cart.userId, latestMap);
+    }
+
+    const affectedOrders = await Order.find({
+      'products.product': product._id,
+      status: 'pending',
+      isDeleted: false,
+    });
+    for (const order of affectedOrders) {
+      await OrderRepo.syncPendingOrderPrices(order._id, latestMap);
+    }
 
     res.status(200).json({
       success: true,
@@ -339,6 +513,7 @@ const addProductMedia = async (req, res, next) => {
     const { productId } = req.params;
     const { isValid: idValid } = validate(objectId, productId);
     if (!idValid) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: 'Invalid product ID format.',
@@ -347,26 +522,17 @@ const addProductMedia = async (req, res, next) => {
 
     const product = await ProductRepo.getById(productId);
     if (!product || product.isDeleted) {
+      cleanupUploadedFiles(req.files);
       return res.status(404).json({
         success: false,
         message: 'Product not found.',
       });
     }
 
-    const newImages = [];
-    const newVideos = [];
-
-    if (req.files?.images) {
-      req.files.images.forEach(file => {
-        newImages.push(`/uploads/Images/${file.filename}`);
-      });
-    }
-
-    if (req.files?.videos) {
-      req.files.videos.forEach(file => {
-        newVideos.push(`/uploads/videos/${file.filename}`);
-      });
-    }
+    const newImages = (req.files?.images ?? [])
+      .map((file) => `/uploads/products/images/${file.filename}`);
+    const newVideos = (req.files?.videos ?? [])
+      .map((file) => `/uploads/products/videos/${file.filename}`);
 
     if (newImages.length === 0 && newVideos.length === 0) {
       return res.status(400).json({
@@ -376,28 +542,23 @@ const addProductMedia = async (req, res, next) => {
     }
 
     const updatedProduct = await ProductRepo.addProductMedia(productId, newImages, newVideos);
+    if (!updatedProduct) {
+      cleanupUploadedFiles(req.files);
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found.',
+      });
+    }
 
     res.status(200).json({
       success: true,
       message: 'Media added successfully.',
+      product: updatedProduct,
       images: updatedProduct.images,
       videos: updatedProduct.videos,
     });
   } catch (error) {
-    if (req.files?.images) {
-      req.files.images.forEach(file => {
-        const fs = require('fs');
-        const path = require('path');
-        fs.unlink(path.join(process.cwd(), 'uploads', 'Images', file.filename), () => {});
-      });
-    }
-    if (req.files?.videos) {
-      req.files.videos.forEach(file => {
-        const fs = require('fs');
-        const path = require('path');
-        fs.unlink(path.join(process.cwd(), 'uploads', 'videos', file.filename), () => {});
-      });
-    }
+    cleanupUploadedFiles(req.files);
     next(error);
   }
 };
@@ -407,53 +568,39 @@ const replaceProductMedia = async (req, res, next) => {
     const { productId } = req.params;
     const { isValid: idValid } = validate(objectId, productId);
     if (!idValid) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: 'Invalid product ID format.',
       });
     }
 
-    const { isValid: bodyValid, message: bodyMessage } = validate(replaceMediaSchema, req.body);
+    const product = await ProductRepo.getById(productId);
+    if (!product || product.isDeleted) {
+      cleanupUploadedFiles(req.files);
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found.',
+      });
+    }
+
+    const { isValid: bodyValid, message: bodyMessage, value } = validate(replaceMediaSchema, req.body);
     if (!bodyValid) {
-      if (req.files?.images) {
-        req.files.images.forEach(file => {
-          const fs = require('fs');
-          const path = require('path');
-          fs.unlink(path.join(process.cwd(), 'uploads', 'Images', file.filename), () => {});
-        });
-      }
-      if (req.files?.videos) {
-        req.files.videos.forEach(file => {
-          const fs = require('fs');
-          const path = require('path');
-          fs.unlink(path.join(process.cwd(), 'uploads', 'videos', file.filename), () => {});
-        });
-      }
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: bodyMessage,
       });
     }
 
+    const { oldPath } = value;
+
     let newFile = null;
     let mediaType = null;
 
     const totalFiles = (req.files?.images?.length || 0) + (req.files?.videos?.length || 0);
     if (totalFiles !== 1) {
-      if (req.files?.images) {
-        req.files.images.forEach(file => {
-          const fs = require('fs');
-          const path = require('path');
-          fs.unlink(path.join(process.cwd(), 'uploads', 'Images', file.filename), () => {});
-        });
-      }
-      if (req.files?.videos) {
-        req.files.videos.forEach(file => {
-          const fs = require('fs');
-          const path = require('path');
-          fs.unlink(path.join(process.cwd(), 'uploads', 'videos', file.filename), () => {});
-        });
-      }
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: 'Exactly one replacement file must be provided.',
@@ -470,64 +617,37 @@ const replaceProductMedia = async (req, res, next) => {
 
     const mediaArray = mediaType === 'images' ? product.images : product.videos;
     if (!mediaArray.includes(oldPath)) {
-      const fs = require('fs');
-      const path = require('path');
-      const uploadFolder = mediaType === 'images' ? 'Images' : 'videos';
-      fs.unlink(path.join(process.cwd(), 'uploads', uploadFolder, newFile.filename), () => {});
-
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: `${mediaType === 'images' ? 'Image' : 'Video'} not found in product.`,
       });
     }
 
-    const newPath = mediaType === 'images' ? `/uploads/Images/${newFile.filename}` : `/uploads/videos/${newFile.filename}`;
-    
+    const newPath = mediaType === 'images'
+      ? `/uploads/products/images/${newFile.filename}`
+      : `/uploads/products/videos/${newFile.filename}`;
     const updatedProduct = await ProductRepo.replaceProductMedia(productId, oldPath, newPath, mediaType);
 
     if (!updatedProduct) {
-      const fs = require('fs');
-      const path = require('path');
-      const uploadFolder = mediaType === 'images' ? 'Images' : 'videos';
-      fs.unlink(path.join(process.cwd(), 'uploads', uploadFolder, newFile.filename), () => {});
-
+      cleanupUploadedFiles(req.files);
       return res.status(500).json({
         success: false,
         message: 'Failed to update product media.',
       });
     }
 
-    const fs = require('fs');
-    const pathModule = require('path');
-    const uploadFolder = mediaType === 'images' ? 'Images' : 'videos';
-    const oldFilePath = pathModule.join(process.cwd(), 'uploads', uploadFolder, pathModule.basename(oldPath));
-    fs.unlink(oldFilePath, (err) => {
-      if (err && err.code !== 'ENOENT') {
-        console.error('Error deleting old file:', err.message);
-      }
-    });
+    deleteLocalUpload(oldPath);
 
     res.status(200).json({
       success: true,
       message: 'Media replaced successfully.',
+      product: updatedProduct,
       images: updatedProduct.images,
       videos: updatedProduct.videos,
     });
   } catch (error) {
-    if (req.files?.images) {
-      req.files.images.forEach(file => {
-        const fs = require('fs');
-        const path = require('path');
-        fs.unlink(path.join(process.cwd(), 'uploads', 'Images', file.filename), () => {});
-      });
-    }
-    if (req.files?.videos) {
-      req.files.videos.forEach(file => {
-        const fs = require('fs');
-        const path = require('path');
-        fs.unlink(path.join(process.cwd(), 'uploads', 'videos', file.filename), () => {});
-      });
-    }
+    cleanupUploadedFiles(req.files);
     next(error);
   }
 };
@@ -572,21 +692,19 @@ const deleteProductMedia = async (req, res, next) => {
     }
 
     const updatedProduct = await ProductRepo.removeProductMedia(productId, filePath, mediaType);
+    if (!updatedProduct) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product or media not found.',
+      });
+    }
 
-    const fs = require('fs');
-    const path = require('path');
-    const uploadFolder = type === 'image' ? 'Images' : 'videos';
-    const fileToDelete = path.join(process.cwd(), 'uploads', uploadFolder, path.basename(filePath));
-
-    fs.unlink(fileToDelete, (err) => {
-      if (err && err.code !== 'ENOENT') {
-        console.error('Error deleting file:', err.message);
-      }
-    });
+    deleteLocalUpload(filePath);
 
     res.status(200).json({
       success: true,
       message: 'Media deleted successfully.',
+      product: updatedProduct,
       images: updatedProduct.images,
       videos: updatedProduct.videos,
     });
@@ -597,7 +715,9 @@ const deleteProductMedia = async (req, res, next) => {
 
 module.exports = {
   getProducts,
+  getAdminProducts,
   getProductById,
+  getAdminProductById,
   createProduct,
   updateProduct,
   toggleVisibility,

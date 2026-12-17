@@ -30,6 +30,14 @@ const getMe = async (req, res, next) => {
 
 const updateMe = async (req, res, next) => {
   try {
+    const unsupportedFields = Object.keys(req.body || {}).filter((field) => field !== 'name');
+    if (unsupportedFields.length) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only the name can be changed through the self-service profile. Email changes require verification.',
+      });
+    }
+
     const { isValid, message, value } = validate(updateUserSchema, req.body);
     if (!isValid) {
       return res.status(400).json({
@@ -46,18 +54,8 @@ const updateMe = async (req, res, next) => {
       });
     }
 
-    const { name, email } = value;
+    const { name } = value;
     if (name) user.name = name;
-    if (email) {
-      const existingUser = await UserRepo.findByEmail(email.toLowerCase());
-      if (existingUser && existingUser._id.toString() !== user._id.toString()) {
-        return res.status(409).json({
-          success: false,
-          message: 'Email is already in use.',
-        });
-      }
-      user.email = email.toLowerCase();
-    }
 
     const updatedUser = await user.save();
 

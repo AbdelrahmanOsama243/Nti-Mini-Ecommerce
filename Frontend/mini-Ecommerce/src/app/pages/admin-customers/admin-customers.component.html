@@ -1,0 +1,54 @@
+<section class="admin-customers-page">
+  <div class="list-header">
+    <div><p class="eyebrow">CUSTOMER DIRECTORY</p><h1>Customers</h1><p class="list-subtitle">Customer information available to administrators.</p></div>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back to Dashboard
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading customers&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadCustomers()">Try again</button>
+  } @else if (customers().length === 0) {
+    <div class="empty">
+      <p>No customers found.</p>
+    </div>
+  } @else {
+    <div class="table-scroll"><table class="customers-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Member Since</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (customer of customers(); track customer._id) {
+          <tr>
+            <td>{{ customer.name }}</td>
+            <td>{{ customer.email }}</td>
+            <td>
+              <span class="role-badge" [class]="'role-' + customer.role">
+                {{ customer.role }}
+              </span>
+            </td>
+            <td>{{ customer.createdAt | date:'mediumDate' }}</td>
+            <td class="actions-cell">
+              <button
+                class="btn btn-outline"
+                type="button"
+                (click)="goToCustomerDetails(customer._id)"
+              >
+                View Details
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+  }
+</section>

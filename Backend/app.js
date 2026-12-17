@@ -13,8 +13,10 @@ const productRoutes = require('./Routes/product.routes');
 const cartRoutes = require('./Routes/cart.routes');
 const orderRoutes = require('./Routes/order.routes');
 const reviewRoutes = require('./Routes/review.routes');
+const adminStatsRoutes = require('./Routes/admin.stats.routes');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
+const loggerMiddleware = require('./middlewares/loggerMiddleware');
 
 const app = express();
 
@@ -24,8 +26,13 @@ app.use(cors);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static file serving for uploads
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+app.use(loggerMiddleware);
+
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  },
+}));
 
 app.use('/api', rateLimiter);
 
@@ -39,6 +46,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/admin', adminStatsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

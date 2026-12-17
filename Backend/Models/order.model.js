@@ -47,6 +47,19 @@ const orderSchema = new mongoose.Schema({
         required: true,
         index: true,
     },
+    idempotencyKey: {
+        type: String,
+        select: false,
+    },
+    checkoutCartId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Cart",
+        select: false,
+    },
+    checkoutCartRevision: {
+        type: Number,
+        select: false,
+    },
     products: {
         type: [orderProductSchema],
         required: true,
@@ -60,10 +73,20 @@ const orderSchema = new mongoose.Schema({
         ref: "Address",
         required: true,
     },
+    shippingAddressSnapshot: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+    },
     phoneNumber: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "PhoneNumber",
         required: true,
+    },
+    phoneNumberSnapshot: {
+        type: String,
+        trim: true,
+        maxlength: 20,
     },
     status: {
         type: String,
@@ -77,11 +100,6 @@ const orderSchema = new mongoose.Schema({
             "refunded",
         ],
         default: "pending",
-    },
-    total: {
-        type: Number,
-        default: 0,
-        min: 0,
     },
     canceledBy: {
         type: String,
@@ -105,12 +123,25 @@ const orderSchema = new mongoose.Schema({
     {
         timestamps: true,
     });
-orderSchema.pre("validate", function () {
-    this.Total = this.products.reduce(
-        (total, item) => total + item.quantity * item.price,
-        0
-    );
-});
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index(
+    { userId: 1, idempotencyKey: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { idempotencyKey: { $type: "string" } },
+        name: "unique_order_idempotency_per_user",
+    }
+);
+orderSchema.index(
+    { checkoutCartId: 1, checkoutCartRevision: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            checkoutCartId: { $type: "objectId" },
+            checkoutCartRevision: { $type: "number" },
+        },
+        name: "unique_order_per_cart_revision",
+    }
+);
 module.exports = mongoose.model('Order', orderSchema);

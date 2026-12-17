@@ -1,1 +1,109 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light;
+  --color-ink: #171a18;
+  --color-ink-soft: #424a45;
+  --color-muted: #737c75;
+  --color-paper: #fbfaf6;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f3f2ed;
+  --color-line: #e4e3dc;
+  --color-brand: #285447;
+  --color-brand-dark: #193a32;
+  --color-accent: #d97752;
+  --color-success: #2f7252;
+  --color-warning: #a6611a;
+  --color-danger: #a33b35;
+  --radius-sm: 0.45rem;
+  --radius-md: 0.8rem;
+  --radius-lg: 1.2rem;
+  --shadow-card: 0 8px 26px rgb(23 26 24 / 7%);
+  --shadow-popover: 0 18px 48px rgb(23 26 24 / 17%);
+  --content-width: 1280px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --ease-ui: 180ms ease;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--color-paper); scroll-behavior: smooth; }
+body { margin: 0; min-height: 100vh; color: var(--color-ink); background: var(--color-paper); }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgb(217 119 82 / 55%);
+  outline-offset: 3px;
+}
+img { max-width: 100%; }
+h1, h2, h3, h4 { color: var(--color-ink); line-height: 1.12; letter-spacing: -0.035em; }
+p { line-height: 1.6; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--ease-ui), color var(--ease-ui), border-color var(--ease-ui), transform var(--ease-ui);
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--color-ink); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { color: #fff; background: var(--color-brand); border-color: var(--color-brand); }
+.btn-primary:hover:not(:disabled) { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+.btn-danger { color: #fff; background: var(--color-danger); border-color: var(--color-danger); }
+
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d6d8d1;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+input::placeholder, textarea::placeholder { color: #8b918c; }
+table { border-color: var(--color-line); }
+th { color: var(--color-ink-soft); }
+.alert-error { color: var(--color-danger); }
+
+.pending-orders-section { margin: 0 0 3rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; }
+.pending-orders-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.pending-orders-header h2 { margin: 0; font: 500 1.5rem Georgia, serif; }
+.pending-count { display: inline-grid; min-width: 1.6rem; height: 1.6rem; place-items: center; padding: 0 .4rem; border-radius: 999px; background: #f8eedc; color: #8f5a13; font: 700 .72rem Arial, sans-serif; }
+.pending-description { margin: .4rem 0 0; color: var(--color-muted); font-size: .75rem; }
+.pending-orders-section .table-scroll { overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.pending-orders-section .orders-table { width: 100%; min-width: 950px; border-collapse: collapse; }
+.pending-orders-section .orders-table th { padding: .7rem; background: #f2f3ee; color: var(--color-muted); font-size: .63rem; letter-spacing: .07em; text-align: left; text-transform: uppercase; }
+.pending-orders-section .orders-table td { padding: .7rem; border-top: 1px solid var(--color-line); font-size: .74rem; vertical-align: top; }
+.pending-orders-section .order-id { max-width: 170px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .68rem; }
+.pending-product { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
+.pending-item-price { white-space: nowrap; color: var(--color-ink-soft); }
+.pending-empty { padding: 1.5rem 1rem; text-align: center; }
+.pending-empty h3 { margin: 0; font: 500 1.2rem Georgia, serif; }
+.pending-empty p { margin: .5rem 0 0; color: var(--color-muted); font-size: .76rem; }
+.pending-orders-section .status-pending { display: inline-flex; padding: .3rem .55rem; border-radius: 999px; background: #f8eedc; color: #8f5a13; font-size: .64rem; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .pending-orders-section { padding: .8rem; }
+  .pending-orders-header { align-items: flex-start; flex-direction: column; }
+  .pending-orders-header .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

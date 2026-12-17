@@ -32,7 +32,6 @@ const userSchema = new mongoose.Schema(
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "PhoneNumber",
-                unique: true,
             },
         ],
         role: {

@@ -16,6 +16,10 @@ const maincategorySchema = new mongoose.Schema(
         ref: "SubCategory",
       },
     ],
+    isVisible: {
+      type: Boolean,
+      default: true,
+    },
     isDeleted: {
       type: Boolean,
       default: false,

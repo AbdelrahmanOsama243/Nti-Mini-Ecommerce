@@ -7,7 +7,7 @@ const getSubCategories = async (req, res, next) => {
     const { isValid, value } = validate(paginationSchema, req.query);
     const options = isValid ? value : { page: 1, limit: 10 };
 
-    let filter = { isDeleted: false, isVisible: true };
+    let filter = { isDeleted: false, isVisible: { $ne: false } };
     if (mainCategoryId) {
       const { isValid: idValid } = validate(objectId, mainCategoryId);
       if (!idValid) {
@@ -16,10 +16,55 @@ const getSubCategories = async (req, res, next) => {
           message: 'Invalid main category ID format.',
         });
       }
-      filter.mainCategory = mainCategoryId;
+      filter.maincategory = mainCategoryId;
     }
 
     const result = await SubCategoryRepo.findActiveWithPagination(filter, options);
+
+    res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAdminSubCategories = async (req, res, next) => {
+  try {
+    const { mainCategoryId } = req.query;
+    const { isValid, value } = validate(paginationSchema, req.query);
+    const options = isValid ? value : { page: 1, limit: 10 };
+
+    const { isVisible, isDeleted, search } = req.query;
+
+    let filter = { isDeleted: isDeleted !== undefined ? isDeleted === 'true' : false };
+
+    if (isVisible === 'true') filter.isVisible = { $ne: false };
+    if (isVisible === 'false') filter.isVisible = false;
+
+    if (mainCategoryId) {
+      const { isValid: idValid } = validate(objectId, mainCategoryId);
+      if (!idValid) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid main category ID format.',
+        });
+      }
+      filter.maincategory = mainCategoryId;
+    }
+
+    if (search) {
+      filter.name = { $regex: search, $options: 'i' };
+    }
+
+    const result = await SubCategoryRepo.findWithPagination(filter, options);
 
     res.status(200).json({
       success: true,
@@ -50,10 +95,38 @@ const getSubCategoryById = async (req, res, next) => {
     const subcategory = await SubCategoryRepo.findOne({
       _id: id,
       isDeleted: false,
-      isVisible: true,
+      isVisible: { $ne: false },
     });
 
     if (!subcategory) {
+      return res.status(404).json({
+        success: false,
+        message: 'Subcategory not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      subcategory,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAdminSubCategoryById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { isValid: idValid } = validate(objectId, id);
+    if (!idValid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid subcategory ID format.',
+      });
+    }
+
+    const subcategory = await SubCategoryRepo.getById(id);
+    if (!subcategory || subcategory.isDeleted) {
       return res.status(404).json({
         success: false,
         message: 'Subcategory not found.',
@@ -95,6 +168,7 @@ const createSubCategory = async (req, res, next) => {
 
     const newSubCategory = await SubCategoryRepo.create({
       name,
+      maincategory: mainCategoryIds[0],
       isVisible: true,
     });
 
@@ -222,7 +296,9 @@ const deleteSubCategory = async (req, res, next) => {
 
 module.exports = {
   getSubCategories,
+  getAdminSubCategories,
   getSubCategoryById,
+  getAdminSubCategoryById,
   createSubCategory,
   updateSubCategory,
   toggleVisibility,

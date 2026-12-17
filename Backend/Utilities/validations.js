@@ -156,7 +156,13 @@ const productSchema = Joi.object({
       'array.unique': 'Seasons cannot be repeated.',
       'any.only': 'Season must be spring, summer, autumn, winter or all_seasons.',
       'any.required': 'At least one season is required.',
-    }),
+    })
+    .custom((value, helpers) => {
+      if (value.includes('all_seasons') && value.length > 1) {
+        return helpers.error('any.invalid');
+      }
+      return value;
+    }, 'all_seasons cannot be combined with other seasons'),
   isNew: Joi.boolean().default(false).messages({
     'boolean.base': 'isNew must be true or false.',
   }),
@@ -188,6 +194,29 @@ const updateCartQuantitySchema = Joi.object({
   }),
 });
 
+const mergeCartSchema = Joi.object({
+  items: Joi.array()
+    .items(
+      Joi.object({
+        productId: objectId.required().messages({
+          'any.required': 'Product ID is required.',
+        }),
+        quantity: Joi.number().integer().min(1).default(1).messages({
+          'number.base': 'Quantity must be a number.',
+          'number.integer': 'Quantity must be a whole number.',
+          'number.min': 'Quantity must be at least 1.',
+        }),
+      })
+    )
+    .min(1)
+    .required()
+    .messages({
+      'array.base': 'Items must be an array.',
+      'array.min': 'At least one item is required to merge.',
+      'any.required': 'Items are required.',
+    }),
+});
+
 const createOrderSchema = Joi.object({
   shippingAddress: objectId.required().messages({
     'any.required': 'Shipping address is required.',
@@ -195,7 +224,24 @@ const createOrderSchema = Joi.object({
   phoneNumber: objectId.required().messages({
     'any.required': 'Phone number is required.',
   }),
+  paymentMethod: Joi.string().valid('cod').default('cod').messages({
+    'any.only': 'Only Cash on Delivery is supported.',
+  }),
 });
+
+const idempotencyKeySchema = Joi.string()
+  .trim()
+  .min(16)
+  .max(128)
+  .pattern(/^[A-Za-z0-9._:-]+$/)
+  .required()
+  .messages({
+    'string.empty': 'Checkout attempt key is required.',
+    'string.min': 'Checkout attempt key is invalid.',
+    'string.max': 'Checkout attempt key is invalid.',
+    'string.pattern.base': 'Checkout attempt key is invalid.',
+    'any.required': 'Checkout attempt key is required.',
+  });
 
 const updateOrderStatusSchema = Joi.object({
   status: Joi.string()
@@ -237,11 +283,23 @@ const updateUserSchema = Joi.object({
     'string.min': 'Name must be at least 3 characters long.',
     'string.max': 'Name cannot exceed 80 characters.',
   }),
-  email: Joi.string().trim().lowercase().email().messages({
-    'string.email': 'Please provide a valid email address.',
-  }),
 }).min(1).messages({
   'object.min': 'At least one field must be provided.',
+});
+
+const updateOrderItemsSchema = Joi.object({
+  products: Joi.array()
+    .items(Joi.object({
+      product: objectId.required(),
+      quantity: Joi.number().integer().min(1).required(),
+    }))
+    .min(1)
+    .required()
+    .messages({
+      'array.base': 'Products must be a list.',
+      'array.min': 'At least one product is required.',
+      'any.required': 'Products are required.',
+    }),
 });
 
 const updateAddressSchema = Joi.object({
@@ -444,10 +502,13 @@ module.exports = {
   productSchema,
   addToCartSchema,
   updateCartQuantitySchema,
+  mergeCartSchema,
   createOrderSchema,
+  idempotencyKeySchema,
   updateOrderStatusSchema,
   reviewSchema,
   updateUserSchema,
+  updateOrderItemsSchema,
   updateAddressSchema,
   updatePhoneNumberSchema,
   updateMainCategorySchema,

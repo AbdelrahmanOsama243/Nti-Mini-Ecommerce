@@ -1,0 +1,31 @@
+<div class="admin-layout">
+  @if (sidebarOpen()) { <button class="sidebar-scrim" type="button" aria-label="Close admin navigation" (click)="sidebarOpen.set(false)"></button> }
+  <aside class="admin-sidebar" [class.collapsed]="collapsed()" [class.mobile-open]="sidebarOpen()">
+    <a class="sidebar-brand" routerLink="/admin/dashboard" aria-label="Morrow administration">
+      <span class="brand-mark">M</span><span class="brand-copy"><strong>MORROW</strong><small>STUDIO ADMIN</small></span>
+    </a>
+    <p class="nav-caption">WORKSPACE</p>
+    <nav class="sidebar-nav" aria-label="Admin navigation">
+      <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link"><span class="nav-icon">OV</span><span class="nav-label">Overview</span></a>
+      <a routerLink="/admin/products" routerLinkActive="active" class="nav-link"><span class="nav-icon">PR</span><span class="nav-label">Products</span></a>
+      <a routerLink="/admin/categories" routerLinkActive="active" class="nav-link"><span class="nav-icon">CA</span><span class="nav-label">Categories</span></a>
+      <a routerLink="/admin/sub-categories" routerLinkActive="active" class="nav-link"><span class="nav-icon">SC</span><span class="nav-label">Subcategories</span></a>
+      <a routerLink="/admin/orders" routerLinkActive="active" class="nav-link"><span class="nav-icon">OR</span><span class="nav-label">Orders</span></a>
+      <a routerLink="/admin/customers" routerLinkActive="active" class="nav-link"><span class="nav-icon">CU</span><span class="nav-label">Customers</span></a>
+      <a routerLink="/admin/reviews" routerLinkActive="active" class="nav-link"><span class="nav-icon">ST</span><span class="nav-label">Testimonials</span></a>
+      <a routerLink="/admin/inventory" routerLinkActive="active" class="nav-link"><span class="nav-icon">IN</span><span class="nav-label">Inventory</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="nav-link logout-link" type="button" (click)="logout()"><span class="nav-icon">↗</span><span class="nav-label">Sign out</span></button>
+      <div class="admin-profile"><span class="profile-avatar">{{ currentUser()?.name?.charAt(0)?.toUpperCase() || 'A' }}</span><div class="profile-copy"><strong>{{ currentUser()?.name }}</strong><small>Administrator</small></div></div>
+    </div>
+  </aside>
+  <div class="admin-content">
+    <header class="admin-header">
+      <button class="menu-toggle" type="button" (click)="toggleSidebar()" aria-label="Toggle admin navigation"><span></span><span></span><span></span></button>
+      <div class="header-title"><p>STUDIO / {{ pageTitle() }}</p><h1>{{ pageTitle() }}</h1></div>
+      <a class="store-link" routerLink="/">View storefront <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="admin-main"><router-outlet></router-outlet></main>
+  </div>
+</div>

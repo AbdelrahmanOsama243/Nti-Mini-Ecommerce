@@ -3,8 +3,9 @@ const path = require('path');
 const fs = require('fs');
 const { randomUUID } = require('crypto');
 
-const imageFolder = path.join(process.cwd(), 'uploads', 'Images');
-const videoFolder = path.join(process.cwd(), 'uploads', 'videos');
+const uploadsRoot = path.join(__dirname, '..', 'uploads');
+const imageFolder = path.join(uploadsRoot, 'products', 'images');
+const videoFolder = path.join(uploadsRoot, 'products', 'videos');
 
 try {
   fs.mkdirSync(imageFolder, { recursive: true });

@@ -1,0 +1,35 @@
+<dialog #dialog class="product-dialog" aria-labelledby="product-dialog-heading" (click)="backdropClick($event)" (cancel)="onCancel($event)" (close)="dialogClosed()">
+  <header class="dialog-header"><div><p class="eyebrow">PRODUCT MANAGEMENT</p><h2 id="product-dialog-heading">Product details</h2></div><button class="close-button" type="button" aria-label="Close product details" (click)="close()">×</button></header>
+  <div class="dialog-content">
+    @if (loading()) { <div class="dialog-state" role="status">Loading product details…</div> }
+    @else if (notFound()) { <div class="dialog-state"><h3>Product not found</h3></div> }
+    @else if (error()) { <div class="dialog-state error" role="alert"><p>{{ error() }}</p><button class="btn" type="button" (click)="loadProduct()">Try again</button></div> }
+    @else if (product(); as product) {
+      <div class="product-layout">
+        <div class="gallery">
+          @if (selectedImage()) { <img class="main-image" [src]="selectedImage() | mediaUrl" [alt]="product.name" (error)="imageError($event)" /> }
+          @else { <div class="main-image image-fallback">No image available</div> }
+          @if (product.images.length > 1) {
+            <div class="thumbnails">@for (image of product.images; track image) {<button type="button" [class.active]="image === selectedImage()" [attr.aria-label]="'View image of ' + product.name" (click)="selectImage(image)"><img [src]="image | mediaUrl" [alt]="product.name" /></button>}</div>
+          }
+        </div>
+        <div class="product-facts">
+          <div class="badges">@if (product.isNew) {<span>New</span>} @if (product.isBestSeller) {<span>Bestseller</span>}</div>
+          <h3>{{ product.name }}</h3><p class="description">{{ product.description }}</p>
+          <div class="price">{{ product.price | number:'1.2-2' }}</div>
+          <dl>
+            <dt>Stock</dt><dd>{{ product.stock }} · {{ stockStatus(product.stock) }}</dd>
+            <dt>Visibility</dt><dd>{{ product.isVisible ? 'Visible' : 'Hidden' }}</dd>
+            <dt>Categories</dt><dd>@for (category of product.categories; track $index) {<span>{{ categoryLabel(category.mainCategory) }} / {{ categoryLabel(category.subCategory) }}</span>}</dd>
+            <dt>Seasons</dt><dd>{{ product.seasons.join(', ') }}</dd>
+            <dt>Product ID</dt><dd class="id">{{ product._id }}</dd>
+            @if (product.createdAt) {<dt>Created</dt><dd>{{ product.createdAt | date:'medium' }}</dd>}
+            @if (product.updatedAt) {<dt>Updated</dt><dd>{{ product.updatedAt | date:'medium' }}</dd>}
+          </dl>
+          @if (product.videos?.length) {<p class="media-note">{{ product.videos.length }} video{{ product.videos.length === 1 ? '' : 's' }} attached</p>}
+        </div>
+      </div>
+    }
+  </div>
+  <footer class="dialog-footer"><button class="btn" type="button" (click)="close()">Close</button>@if (product()) {<button class="btn btn-primary" type="button" (click)="edit()">Edit product</button>}</footer>
+</dialog>

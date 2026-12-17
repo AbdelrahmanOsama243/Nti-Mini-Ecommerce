@@ -1,5 +1,7 @@
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const statusCode = Number.isInteger(err.statusCode) && err.statusCode >= 400 && err.statusCode <= 599
+    ? err.statusCode
+    : (res.statusCode === 200 ? 500 : res.statusCode);
   const isDevelopment = process.env.NODE_ENV === 'development';
 
   const errorResponse = {

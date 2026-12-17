@@ -1,0 +1,76 @@
+<section class="admin-order-details-page">
+  <div class="details-header">
+    <h1>Order Details (Admin)</h1>
+    <button class="btn btn-outline" type="button" (click)="goToAdminOrders()">Back to Orders</button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading order&hellip;</div>
+  } @else if (notFound()) {
+    <div class="empty"><p>Order not found.</p></div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else {
+    @if (order()) {
+      <div class="order-card">
+        <div class="order-head">
+          <div>
+            <h2>Order {{ order()!._id }}</h2>
+            <p class="order-date">{{ order()!.createdAt }}</p>
+            <p class="customer"><strong>Customer:</strong> {{ customerName() }}</p>
+          </div>
+          <span class="status-badge" [class]="statusClass(order()!.status)">{{ order()!.status }}</span>
+        </div>
+
+          <div class="section">
+            <h3>Update Status</h3>
+            <select class="form-select" [value]="order()!.status" (change)="updateStatus($any($event.target).value)" [disabled]="saving() || allowedStatuses().length === 0 || pendingAction() !== null">
+              @for (status of allowedStatuses(); track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+            @if (allowedStatuses().length === 0) {
+              <p class="hint">No further status transitions are allowed for this order.</p>
+            } @else {
+              <p class="hint">Status transitions are validated by the backend.</p>
+            }
+          </div>
+
+          <div class="section">
+            <h3>Products</h3>
+            <ul class="product-list">
+              @for (item of order()!.products; track item.product) {
+                <li class="product-item">
+                  <span class="product-name">{{ productName(item) }}</span>
+                  <span class="qty">Qty: {{ item.quantity }}</span>
+                  <span class="price">{{ item.price | number:'1.2-2' }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="section">
+            <h3>Delivery &amp; Payment</h3>
+            <p><strong>Customer:</strong> {{ customerName() }}</p>
+            <p><strong>Shipping address:</strong> {{ shippingAddressLabel() }}</p>
+            <p><strong>Phone number:</strong> {{ phoneNumberLabel() }}</p>
+            <p><strong>Payment method:</strong> Cash on Delivery (COD)</p>
+          </div>
+
+        <div class="actions">
+          <button class="btn btn-danger" type="button" (click)="cancelOrder()" [disabled]="canceling()">
+            {{ canceling() ? 'Canceling...' : 'Cancel Order (Admin)' }}
+          </button>
+          @if (isRefundable()) {
+            <button class="btn btn-danger" type="button" (click)="refundOrder()" [disabled]="refunding()">
+              {{ refunding() ? 'Refunding...' : 'Refund Order' }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>
+@if (pendingAction() === 'cancel') { <app-confirmation-dialog title="Cancel this order?" message="This admin action will cancel the order if its current status allows it." confirmLabel="Cancel order" cancelLabel="Keep order" [destructive]="true" (confirmed)="confirmPendingAction()" (dismissed)="cancelPendingAction()" /> }
+@if (pendingAction() === 'refund') { <app-confirmation-dialog title="Refund this order?" message="This action will submit the refund workflow for the delivered order." confirmLabel="Refund order" cancelLabel="Keep order" [destructive]="true" (confirmed)="confirmPendingAction()" (dismissed)="cancelPendingAction()" /> }
+@if (pendingAction() === 'status') { <app-confirmation-dialog title="Update order status?" message="The order status will be updated to {{ pendingStatus() }} if this transition is still allowed." confirmLabel="Update status" cancelLabel="Keep order" [destructive]="false" (confirmed)="confirmPendingAction()" (dismissed)="cancelPendingAction()" /> }

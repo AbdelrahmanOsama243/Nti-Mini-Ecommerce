@@ -1,0 +1,71 @@
+<section class="admin-sub-category-list-page">
+  <div class="list-header">
+    <div><p class="eyebrow">CATALOGUE STRUCTURE</p><h1>Subcategories</h1><p class="list-subtitle">{{ total() }} subcategories</p></div>
+    <button class="btn btn-primary" type="button" (click)="goToAddSubCategory()">
+      + Add Sub Category
+    </button>
+  </div>
+  <div class="category-filter"><label for="parent-category">Parent category</label><select id="parent-category" [value]="selectedMainCategoryId()" (change)="setMainCategory($any($event.target).value)"><option value="">All main categories</option>@for (category of mainCategories(); track category._id) {<option [value]="category._id">{{ category.name }}</option>}</select></div>
+
+  @if (loading()) {
+    <div class="loader">Loading sub categories&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadSubCategories()">Try again</button>
+  } @else if (subCategories().length === 0) {
+    <div class="empty">
+      <p>No sub categories found.</p>
+    </div>
+  } @else {
+    <div class="table-scroll"><table class="sub-categories-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Main Category</th>
+          <th>Visibility</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (subCategory of subCategories(); track subCategory._id) {
+          <tr>
+            <td>{{ subCategory.name }}</td>
+            <td>{{ mainCategoryName(subCategory) }}</td>
+            <td>
+              <span class="visibility-badge" [class]="'visibility-' + (subCategory.isVisible ? 'visible' : 'hidden')">
+                {{ subCategory.isVisible ? 'Visible' : 'Hidden' }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <button
+                class="btn btn-outline btn-visibility"
+                type="button"
+                (click)="toggleVisibility(subCategory)"
+                [disabled]="isToggling(subCategory._id)"
+              >
+                {{ isToggling(subCategory._id) ? '...' : subCategory.isVisible ? 'Hide' : 'Show' }}
+              </button>
+              <button
+                class="btn btn-outline btn-edit"
+                type="button"
+                (click)="goToEditSubCategory(subCategory._id)"
+              >
+                Edit
+              </button>
+              <button
+                class="btn btn-danger btn-delete"
+                type="button"
+                (click)="deleteSubCategory(subCategory._id)"
+                [disabled]="isDeleting(subCategory._id)"
+              >
+                {{ isDeleting(subCategory._id) ? 'Deleting...' : 'Delete' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    @if (totalPages() > 1) { <nav class="pagination" aria-label="Subcategory pages"><button class="btn" type="button" (click)="goToPage(page()-1)" [disabled]="page() <= 1">Previous</button><span>Page {{ page() }} of {{ totalPages() }}</span><button class="btn" type="button" (click)="goToPage(page()+1)" [disabled]="page() >= totalPages()">Next</button></nav> }
+  }
+</section>
+@if (pendingDeleteId()) { <app-confirmation-dialog title="Delete this subcategory?" message="This subcategory will be soft deleted and removed from active assignments." confirmLabel="Delete subcategory" cancelLabel="Keep subcategory" [destructive]="true" (confirmed)="confirmDelete()" (dismissed)="cancelDelete()" /> }

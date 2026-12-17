@@ -1,12 +1,10 @@
 const mongoose = require('mongoose')
 
 const phonenumberSchema = new mongoose.Schema({
-    // userId: {
-    //     type: Schema.Types.ObjectId,
-    //     ref: "User",
-    //     required: true,
-    //     index: true,
-    // },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+    },
     number: {
         type: String,
         required: true,
@@ -29,5 +27,22 @@ const phonenumberSchema = new mongoose.Schema({
     {
         timestamps: true,
     })
+
+phonenumberSchema.index(
+    { userId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { userId: { $exists: true }, isDefault: true, isDeleted: false },
+        name: 'unique_active_default_phone_per_user',
+    }
+)
+phonenumberSchema.index(
+    { userId: 1, number: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { userId: { $exists: true }, isDeleted: false },
+        name: 'unique_active_phone_per_user',
+    }
+)
 
 module.exports = mongoose.model('PhoneNumber', phonenumberSchema)

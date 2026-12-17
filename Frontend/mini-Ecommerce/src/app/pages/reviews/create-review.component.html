@@ -1,0 +1,56 @@
+<section class="create-review-page">
+  <header class="create-review-header">
+    <div><p class="eyebrow">MORROW COMMUNITY</p><h1>{{ review() ? 'Your story' : 'Share your experience' }}</h1><p>Tell us what you think. Your feedback helps us do better.</p></div>
+    <button class="btn btn-outline" type="button" (click)="goToTestimonials()">Back to stories</button>
+  </header>
+
+  @if (error()) { <div class="alert alert-error" role="alert">{{ error() }}</div> }
+
+  @if (loading()) {
+    <div class="loader" role="status">Loading&hellip;</div>
+  } @else if (eligible() === false) {
+    <div class="empty">
+      <p>You are not eligible to write a review.</p>
+      <p class="eligibility-hint">Review eligibility requires at least one completed order with status "delivered".</p>
+      <button class="btn btn-outline" type="button" (click)="goToTestimonials()">Back to stories</button>
+    </div>
+  } @else if (review() && !editing()) {
+    <article class="review-created">
+      <div class="review-card">
+        <p class="eyebrow">YOUR REVIEW</p>
+        <time class="review-date" [attr.datetime]="review()!.createdAt">{{ review()!.createdAt | date:'mediumDate' }}</time>
+        <div class="review-rating" aria-label="Your rating">
+          @for (star of stars; track star) { <span class="star" [class.filled]="star <= review()!.rating" aria-hidden="true">&starf;</span> }
+          <span class="rating-value">{{ review()!.rating }} / 5</span>
+        </div>
+        <p class="review-content">{{ review()!.comment }}</p>
+        <p class="review-visibility-hint">Your review will appear publicly after admin approval.</p>
+        <div class="review-actions">
+          <button class="btn btn-outline" type="button" (click)="startEdit()">Edit review</button>
+          <button class="btn btn-danger" type="button" (click)="deleteReview()" [disabled]="deleteLoading()">{{ deleteLoading() ? 'Deleting…' : 'Delete review' }}</button>
+        </div>
+      </div>
+    </article>
+  } @else {
+    <form class="review-form" (submit)="$event.preventDefault(); review() ? updateReview() : createReview()">
+      <fieldset class="form-group">
+        <legend class="form-label">Your rating <span class="required">*</span></legend>
+        <div class="rating-select" role="radiogroup" aria-label="Rate your experience">
+          @for (star of stars; track star) {
+            <button type="button" class="star-btn" [class.active]="rating() === star" [attr.aria-pressed]="rating() === star" [attr.aria-label]="star + ' out of 5 stars'" (click)="setRating(star)">&starf;</button>
+          }
+        </div>
+      </fieldset>
+      <div class="form-group">
+        <label class="form-label" for="review-comment">Your thoughts <span class="required">*</span></label>
+        <textarea id="review-comment" class="form-textarea" [value]="comment()" (input)="onCommentChange($any($event.target).value)" placeholder="What stood out to you?" maxlength="1000" rows="6"></textarea>
+        <span class="char-count">{{ comment().length }} / 1000</span>
+      </div>
+      <div class="form-actions">
+        @if (editing()) { <button type="button" class="btn btn-outline" (click)="cancelEdit()">Cancel</button> }
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">{{ submitting() ? 'Saving…' : editing() ? 'Save changes' : 'Submit review' }}</button>
+      </div>
+    </form>
+  }
+</section>
+@if (pendingDelete()) { <app-confirmation-dialog title="Delete your review?" message="Your review will be removed from your account and public testimonials." confirmLabel="Delete review" cancelLabel="Keep review" [destructive]="true" (confirmed)="confirmDeleteReview()" (dismissed)="cancelDeleteReview()" /> }

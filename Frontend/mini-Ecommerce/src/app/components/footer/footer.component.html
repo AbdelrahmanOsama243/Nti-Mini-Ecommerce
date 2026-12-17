@@ -1,0 +1,27 @@
+@if (!isAdminArea()) {
+<footer class="store-footer">
+  <div class="footer-main">
+    <div class="footer-brand">
+      <a routerLink="/" class="brand-name">MORROW</a>
+      <p>Everyday pieces, thoughtfully chosen. Made for wherever the day takes you.</p>
+    </div>
+    <div class="footer-column">
+      <h2>Explore</h2>
+      <a routerLink="/">Shop all</a>
+      <a routerLink="/testimonials">Our stories</a>
+      <a routerLink="/cart">Shopping bag</a>
+    </div>
+    <div class="footer-column">
+      <h2>Your account</h2>
+      <a routerLink="/login">Sign in</a>
+      <a routerLink="/register">Create account</a>
+      <a routerLink="/account">Account &amp; orders</a>
+    </div>
+    <div class="footer-note">
+      <span class="footer-kicker">A little note</span>
+      <p>Good clothes should feel like you. Thanks for being here.</p>
+    </div>
+  </div>
+  <div class="footer-bottom"><span>© {{ year }} Morrow Store</span><span>Thoughtful everyday clothing</span></div>
+</footer>
+}

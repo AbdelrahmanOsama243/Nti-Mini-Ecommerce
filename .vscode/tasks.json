@@ -1,0 +1,102 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build Angular app",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"build",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Frontend\\mini-Ecommerce"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Rebuild Angular app",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"build",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Frontend\\mini-Ecommerce"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Angular tests",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"test",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Frontend\\mini-Ecommerce",
+				"--",
+				"--watch=false"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build Angular frontend",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"build",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Frontend\\mini-Ecommerce"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Run Backend auth tests",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"test",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Backend"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run account integration checks",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"test:account",
+				"--prefix",
+				"D:\\Nti-Mini-Ecommerce\\Backend"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect repository worktree status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"-C",
+				"D:\\Nti-Mini-Ecommerce",
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

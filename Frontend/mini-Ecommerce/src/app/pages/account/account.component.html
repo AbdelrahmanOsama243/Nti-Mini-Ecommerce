@@ -1,0 +1,120 @@
+<main class="account-page">
+  <header class="account-heading">
+    <div><p class="eyebrow">YOUR MORROW</p><h1>Your profile</h1><p>Manage your personal details, delivery contacts, and order history.</p></div>
+    @if (currentUser()?.role === 'admin') { <a class="btn btn-outline" routerLink="/admin/dashboard">Admin dashboard</a> }
+  </header>
+
+  @if (loading()) {
+    <div class="account-state" role="status">Loading your account&hellip;</div>
+  } @else {
+    @if (error()) { <p class="account-alert error" role="alert">{{ error() }}</p> }
+    @if (success()) { <p class="account-alert success" role="status">{{ success() }}</p> }
+    <div class="account-layout">
+      <nav class="account-nav" aria-label="Account navigation">
+        <a class="active" href="#profile">Profile information</a>
+        <!-- <a href="#addresses">Addresses</a>
+        <a href="#phone-numbers">Phone numbers</a> -->
+        <a routerLink="/my-orders">My orders ({{ orderCount() ?? '—' }})</a>
+        <a routerLink="/cart">Shopping bag</a>
+        <a routerLink="/reviews/create">Share a story</a>
+        @if (currentUser()?.role === 'admin') { <a routerLink="/admin/dashboard">Admin workspace</a> }
+      </nav>
+
+      <div class="account-content">
+        <section id="profile" class="account-card">
+          <div class="card-heading"><div><p class="eyebrow">PERSONAL DETAILS</p><h2>Profile information</h2></div></div>
+          <div class="account-summary">
+            <div><span>Role</span><strong>{{ currentUser()?.role === 'admin' ? 'Administrator' : 'Customer' }}</strong></div>
+            <div><span>Orders</span><strong>{{ orderCount() ?? 'Unavailable' }}</strong></div>
+          </div>
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <label for="profile-name">Full name</label>
+            <input id="profile-name" formControlName="name" autocomplete="name" [attr.aria-invalid]="profileForm.controls.name.invalid && profileForm.controls.name.touched" />
+            @if (profileForm.controls.name.invalid && profileForm.controls.name.touched) { <span class="field-error">Enter a name between 3 and 80 characters.</span> }
+            <label for="profile-email">Email address</label>
+            <input id="profile-email" formControlName="email" type="email" autocomplete="email" readonly aria-describedby="email-note" />
+            <span id="email-note" class="field-hint">Email changes are unavailable until verification is supported.</span>
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save name' }}</button>
+          </form>
+        </section>
+
+        <section id="addresses" class="account-card">
+          <div class="card-heading"><div><p class="eyebrow">READY WHEN YOU ARE</p><h2>Delivery addresses</h2><p class="section-hint">Saved addresses are private to your account. Orders keep their own delivery snapshot.</p></div></div>
+          @if (addresses().length) {
+            <ul class="saved-list">
+              @for (address of addresses(); track address._id) {
+                <li class="contact-card">
+                  @if (editingAddressId() === address._id) {
+                    <form class="edit-contact-form" [formGroup]="addressEditForm" (ngSubmit)="saveAddress(address._id)">
+                      <label [for]="'edit-address-' + address._id">Edit address</label>
+                      <textarea [id]="'edit-address-' + address._id" formControlName="address" rows="3" maxlength="500"></textarea>
+                      @if (addressEditForm.controls.address.invalid && addressEditForm.controls.address.touched) { <span class="field-error">Enter an address between 5 and 500 characters.</span> }
+                      <div class="row-actions"><button class="btn btn-primary" type="submit" [disabled]="saving()">Save changes</button><button class="btn btn-outline" type="button" (click)="cancelEditAddress()" [disabled]="saving()">Cancel</button></div>
+                    </form>
+                  } @else {
+                    <div class="contact-value"><strong>{{ address.address }}</strong>@if (address.isDefault) { <span class="default-label">Default address</span> }</div>
+                    <div class="row-actions">
+                      @if (!address.isDefault) { <button type="button" (click)="setDefaultAddress(address._id)" [disabled]="saving()">Make default</button> }
+                      <button type="button" (click)="startEditAddress(address)" [disabled]="saving()">Edit</button>
+                      <button class="remove" type="button" (click)="deleteAddress(address._id)" [disabled]="saving()">Remove</button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          } @else { <p class="empty-note">No saved addresses yet. Add one for faster checkout.</p> }
+          <form class="inline-form" [formGroup]="addressForm" (ngSubmit)="addAddress()">
+            <label for="new-address">Add an address</label>
+            <textarea id="new-address" formControlName="address" rows="3" maxlength="500" placeholder="Street, city, postal code"></textarea>
+            @if (addressForm.controls.address.invalid && addressForm.controls.address.touched) { <span class="field-error">Enter an address between 5 and 500 characters.</span> }
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
+          </form>
+        </section>
+
+        <section id="phone-numbers" class="account-card">
+          <div class="card-heading"><div><p class="eyebrow">HERE IF YOU NEED US</p><h2>Phone numbers</h2><p class="section-hint">Use 7–15 digits, optionally prefixed with +.</p></div></div>
+          @if (phoneNumbers().length) {
+            <ul class="saved-list">
+              @for (phone of phoneNumbers(); track phone._id) {
+                <li class="contact-card">
+                  @if (editingPhoneId() === phone._id) {
+                    <form class="edit-contact-form" [formGroup]="phoneEditForm" (ngSubmit)="savePhone(phone._id)">
+                      <label [for]="'edit-phone-' + phone._id">Edit phone number</label>
+                      <input [id]="'edit-phone-' + phone._id" type="tel" formControlName="number" autocomplete="tel" />
+                      @if (phoneEditForm.controls.number.invalid && phoneEditForm.controls.number.touched) { <span class="field-error">Enter a valid phone number using 7–15 digits.</span> }
+                      <div class="row-actions"><button class="btn btn-primary" type="submit" [disabled]="saving()">Save changes</button><button class="btn btn-outline" type="button" (click)="cancelEditPhone()" [disabled]="saving()">Cancel</button></div>
+                    </form>
+                  } @else {
+                    <div class="contact-value"><strong>{{ phone.number }}</strong>@if (phone.isDefault) { <span class="default-label">Default number</span> }</div>
+                    <div class="row-actions">
+                      @if (!phone.isDefault) { <button type="button" (click)="setDefaultPhone(phone._id)" [disabled]="saving()">Make default</button> }
+                      <button type="button" (click)="startEditPhone(phone)" [disabled]="saving()">Edit</button>
+                      <button class="remove" type="button" (click)="deletePhone(phone._id)" [disabled]="saving()">Remove</button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          } @else { <p class="empty-note">No phone numbers saved yet.</p> }
+          <form class="inline-form" [formGroup]="phoneForm" (ngSubmit)="addPhone()">
+            <label for="new-phone">Add a phone number</label>
+            <input id="new-phone" type="tel" formControlName="number" autocomplete="tel" placeholder="+201012345678" />
+            @if (phoneForm.controls.number.invalid && phoneForm.controls.number.touched) { <span class="field-error">Enter a valid phone number using 7–15 digits.</span> }
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save number' }}</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  }
+</main>
+@if (pendingContactRemoval()) {
+  <app-confirmation-dialog
+    [title]="pendingContactRemoval()?.type === 'address' ? 'Remove this address?' : 'Remove this phone number?'"
+    [message]="pendingContactRemoval()?.type === 'address' ? 'This saved address will be soft deleted. Existing orders keep their saved delivery details.' : 'This phone number will be soft deleted. Existing orders keep their saved contact details.'"
+    [confirmLabel]="pendingContactRemoval()?.type === 'address' ? 'Remove address' : 'Remove phone number'"
+    cancelLabel="Keep it"
+    [destructive]="true"
+    (confirmed)="confirmRemoveSavedContact()"
+    (dismissed)="cancelRemoveSavedContact()"
+  />
+}

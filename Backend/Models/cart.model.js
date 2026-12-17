@@ -48,10 +48,22 @@ const cartSchema = new mongoose.Schema(
       type: [cartProductsSchema],
       default: [],
     },
-    Totalprice: {
+    revision: {
       type: Number,
       default: 0,
       min: 0,
+    },
+    checkoutKey: {
+      type: String,
+      default: null,
+    },
+    checkoutLockExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    priceReviewKey: {
+      type: String,
+      default: null,
     },
     isDeleted: {
       type: Boolean,
@@ -67,12 +79,15 @@ const cartSchema = new mongoose.Schema(
   }
 );
 
-cartSchema.pre("validate", function () {
-  this.Totalprice = this.products.reduce(
-    (total, item) => total + item.quantity * item.price,
-    0
-  );
-});
+// One active (non-deleted) cart per user. Soft-deleted carts are excluded so
+// they do not block a new active cart for the same user.
+cartSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false },
+    name: 'unique_active_cart_per_user',
+  }
+);
 
-cartSchema.index({ userId: 1, isDeleted: 1, deletedAt: 1 });
 module.exports = mongoose.model('Cart', cartSchema);

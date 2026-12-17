@@ -1,0 +1,55 @@
+<section class="admin-customer-details-page">
+  <div class="details-header">
+    <h1>Customer Details</h1>
+    <div class="actions">
+      <button class="btn btn-outline" type="button" (click)="goToCustomers()">Back to Customers</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading customer&hellip;</div>
+  } @else if (notFound()) {
+    <div class="empty"><p>Customer not found.</p></div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="goBack()">Back to Customers</button>
+  } @else if (user()) {
+    <div class="customer-card">
+      <div class="customer-head">
+        <div>
+          <h2>{{ user()!.name }}</h2>
+          <p class="customer-email">{{ user()!.email }}</p>
+          <p class="customer-role">Role: {{ user()!.role }}</p>
+          <p class="customer-id">ID: {{ user()!._id }}</p>
+          <p class="customer-joined">Joined: {{ user()!.createdAt | date:'medium' }}</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Addresses</h3>
+        @if (user()!.addresses && user()!.addresses.length > 0) {
+          <ul class="address-list">
+            @for (addr of user()!.addresses; track addr) {
+              <li class="address-item">{{ addressLabel(addr) }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">No addresses on file.</p>
+        }
+      </div>
+
+      <div class="section">
+        <h3>Phone Numbers</h3>
+        @if (user()!.phoneNumbers && user()!.phoneNumbers.length > 0) {
+          <ul class="phone-list">
+            @for (phone of user()!.phoneNumbers; track phone) {
+              <li class="phone-item">{{ phoneLabel(phone) }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">No phone numbers on file.</p>
+        }
+      </div>
+    </div>
+  }
+</section>

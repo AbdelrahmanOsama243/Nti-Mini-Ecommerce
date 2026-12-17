@@ -1,0 +1,39 @@
+<section class="admin-category-form-page">
+  <div class="form-header">
+    <h1>Edit Main Category</h1>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back to Categories
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading category&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else if (category()) {
+    <form [formGroup]="form" (ngSubmit)="updateCategory()">
+      <div class="form-group">
+        <label class="form-label">Category Name <span class="required">*</span></label>
+        <input formControlName="name" type="text" class="form-input" placeholder="Enter category name" />
+        @if (form.get('name')?.invalid && form.get('name')?.touched) {
+          <span class="error">Category name is required (2-100 characters).</span>
+        }
+      </div>
+
+      <p class="subcategories-info">
+        This category has {{ category()?.subcategories?.length ?? 0 }} subcategory(ies).
+      </p>
+
+      @if (error()) {
+        <div class="alert alert-error">{{ error() }}</div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="goBack()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid">
+          {{ saving() ? 'Saving...' : 'Update Category' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

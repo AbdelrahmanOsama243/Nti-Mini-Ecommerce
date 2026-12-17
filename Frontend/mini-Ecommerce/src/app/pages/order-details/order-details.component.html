@@ -1,0 +1,109 @@
+<section class="order-details-page">
+  <div class="details-header">
+    <h1>Order Details</h1>
+    <button class="btn btn-outline" type="button" (click)="goToMyOrders()">Back to My Orders</button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading order&hellip;</div>
+  } @else if (notFound()) {
+    <div class="empty">
+      <p>Order not found.</p>
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else {
+    @if (order()) {
+      <div class="order-card">
+        <div class="order-head">
+          <div>
+            <h2>Order {{ order()!._id }}</h2>
+            <p class="order-date">{{ order()!.createdAt }}</p>
+          </div>
+          <span class="status-badge" [class]="statusClass(order()!.status)">{{ order()!.status }}</span>
+        </div>
+
+        <div class="section">
+          <h3>Products</h3>
+          <ul class="product-list">
+            @for (item of items(); track item.productId) {
+              <li class="product-item">
+                <div class="product-image">
+                  @if (item.image) {
+                    <img [src]="item.image | mediaUrl" [alt]="item.name" class="thumb" />
+                  } @else {
+                    <div class="thumb placeholder">-</div>
+                  }
+                </div>
+                <div class="product-info">
+                  <div class="product-name">{{ item.name }}</div>
+                  <div class="product-meta">
+                    <span class="qty">Qty: {{ item.quantity }}</span>
+                    <span class="price">{{ item.price | number:'1.2-2' }}</span>
+                  </div>
+                  @if (item.isPriceChanged && item.previousPrice != null && item.previousPrice > 0) {
+                    <div class="price-change" [class]="'price-change ' + (item.price > item.previousPrice ? 'up' : 'down')">
+                      <span class="old">{{ item.previousPrice | number:'1.2-2' }}</span>
+                      <span class="flag" [class]="item.price > item.previousPrice ? 'flag-up' : 'flag-down'">
+                        @if (item.price > item.previousPrice) {
+                          Price increased
+                        } @else {
+                          Price decreased
+                        }
+                      </span>
+                    </div>
+                  }
+                  @if (item.isChanged) {
+                    <span class="changed-badge">Modified</span>
+                  }
+                  @if (editMode() && canEditItems()) {
+                    <div class="edit-qty">
+                      <label>Quantity</label>
+                      <input
+                        class="edit-qty-input"
+                        type="number"
+                        min="1"
+                        [value]="editedQuantities()[item.productId] ?? item.quantity"
+                        (input)="setEditedQuantity(item.productId, $any($event.target).valueAsNumber)"
+                      />
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="section">
+          <h3>Delivery</h3>
+          <p><strong>Shipping address:</strong> {{ shippingAddressLabel() }}</p>
+          <p><strong>Phone number:</strong> {{ phoneNumberLabel() }}</p>
+          <p><strong>Payment method:</strong> Cash on Delivery (COD)</p>
+        </div>
+
+        <div class="actions">
+          @if (canCancel()) {
+            <button class="btn btn-danger" type="button" (click)="cancelOrder()" [disabled]="canceling()">
+              {{ canceling() ? 'Canceling...' : 'Cancel Order' }}
+            </button>
+          }
+          @if (canEditItems()) {
+            @if (!editMode()) {
+              <button class="btn btn-outline" type="button" (click)="editMode.set(true)">Edit Items</button>
+            } @else {
+              <button class="btn btn-primary" type="button" (click)="updateItems()" [disabled]="saving()">
+                {{ saving() ? 'Saving...' : 'Update Items' }}
+              </button>
+              <button class="btn btn-outline" type="button" (click)="editMode.set(false)">Cancel</button>
+            }
+          }
+        </div>
+
+        @if (!canCancel() && !canEditItems()) {
+          <p class="note">No further actions are available for this order (status: {{ order()!.status }}).</p>
+        }
+      </div>
+    }
+  }
+</section>
+@if (pendingCancel()) { <app-confirmation-dialog title="Cancel this order?" message="Your order will be canceled if it is still eligible. This action cannot be undone." confirmLabel="Cancel order" cancelLabel="Keep order" [destructive]="true" (confirmed)="confirmCancelOrder()" (dismissed)="pendingCancel.set(false)" /> }

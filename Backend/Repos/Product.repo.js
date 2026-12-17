@@ -53,10 +53,29 @@ class ProductRepo extends BaseRepo {
   }
 
   async updateStock(productId, quantityDelta) {
-    return this.model.findByIdAndUpdate(
-      productId,
+    if (!Number.isInteger(quantityDelta)) {
+      throw new TypeError('Stock adjustment must be an integer.');
+    }
+
+    return this.model.findOneAndUpdate(
+      { _id: productId, stock: { $gte: Math.max(0, -quantityDelta) } },
       { $inc: { stock: quantityDelta } },
       { new: true }
+    );
+  }
+
+  /**
+   * Atomically deducts stock only when the current stock is sufficient.
+   * Returns the updated product document, or null when stock is insufficient.
+   * Single-document MongoDB operations are atomic, so this prevents overselling
+   * even when concurrent shipping requests compete for the same stock.
+   */
+  async deductStock(productId, quantity, session = null) {
+    const opts = session ? { new: true, session } : { new: true };
+    return this.model.findOneAndUpdate(
+      { _id: productId, stock: { $gte: quantity } },
+      { $inc: { stock: -quantity } },
+      opts
     );
   }
 
@@ -123,18 +142,12 @@ class ProductRepo extends BaseRepo {
   }
 
   async replaceProductMedia(productId, oldPath, newPath, mediaType) {
-    const updateData = {};
-    updateData[mediaType] = newPath;
-
-    return this.model.findByIdAndUpdate(
-      productId,
+    return this.model.findOneAndUpdate(
+      { _id: productId, [mediaType]: oldPath },
       {
         $set: { [`${mediaType}.$`]: newPath },
       },
-      {
-        arrayFilters: [{ [`${mediaType}`]: oldPath }],
-        new: true,
-      }
+      { new: true }
     );
   }
 

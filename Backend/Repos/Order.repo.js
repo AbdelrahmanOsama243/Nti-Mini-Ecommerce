@@ -7,21 +7,22 @@ class OrderRepo extends BaseRepo {
   }
 
   async createOrder(orderData) {
-    const subtotal = orderData.products.reduce(
-      (sum, item) => sum + (item.quantity * item.price),
-      0
-    );
-    const shippingFee = orderData.shippingFee || 0;
-    const total = subtotal + shippingFee;
-
     return this.create({
       ...orderData,
-      subtotal,
-      shippingFee,
-      total,
-      Total: total,
       status: 'pending',
     });
+  }
+
+  async findByCheckoutKey(userId, idempotencyKey) {
+    return this.model
+      .findOne({ userId, idempotencyKey, isDeleted: false })
+      .select('+idempotencyKey +checkoutCartId +checkoutCartRevision');
+  }
+
+  async findByCheckoutCartRevision(userId, cartId, revision) {
+    return this.model
+      .findOne({ userId, checkoutCartId: cartId, checkoutCartRevision: revision, isDeleted: false })
+      .select('+idempotencyKey +checkoutCartId +checkoutCartRevision');
   }
 
   async getOrderByIdWithDetails(orderId) {
@@ -49,7 +50,9 @@ class OrderRepo extends BaseRepo {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('products.product', 'name images price'),
+        .populate('products.product', 'name images price')
+        .populate('shippingAddress', 'address')
+        .populate('phoneNumber', 'number'),
       this.model.countDocuments(filter),
     ]);
 
@@ -60,6 +63,34 @@ class OrderRepo extends BaseRepo {
       totalPages: Math.ceil(total / limit),
       total,
     };
+  }
+
+  async snapshotAddressBeforeChange(addressId, address) {
+    return this.model.updateMany(
+      {
+        shippingAddress: addressId,
+        $or: [
+          { shippingAddressSnapshot: { $exists: false } },
+          { shippingAddressSnapshot: null },
+          { shippingAddressSnapshot: '' },
+        ],
+      },
+      { $set: { shippingAddressSnapshot: address } }
+    );
+  }
+
+  async snapshotPhoneBeforeChange(phoneNumberId, number) {
+    return this.model.updateMany(
+      {
+        phoneNumber: phoneNumberId,
+        $or: [
+          { phoneNumberSnapshot: { $exists: false } },
+          { phoneNumberSnapshot: null },
+          { phoneNumberSnapshot: '' },
+        ],
+      },
+      { $set: { phoneNumberSnapshot: number } }
+    );
   }
 
   async getAllOrders(filter = {}, options = {}) {
@@ -93,7 +124,18 @@ class OrderRepo extends BaseRepo {
     };
   }
 
-  async updateOrderStatus(orderId, nextStatus, actor = null) {
+  async getAllPendingOrders() {
+    return this.model
+      .find({ status: 'pending', isDeleted: false })
+      .select('_id userId products shippingAddress shippingAddressSnapshot phoneNumber phoneNumberSnapshot status createdAt updatedAt')
+      .sort({ createdAt: 1, _id: 1 })
+      .populate('userId', 'name email')
+      .populate('products.product', 'name slug images')
+      .populate('shippingAddress', 'address')
+      .populate('phoneNumber', 'number');
+  }
+
+  async updateOrderStatus(orderId, nextStatus, actor = null, session = null) {
     const order = await this.getById(orderId);
     if (!order) throw new Error('Order not found');
 
@@ -121,24 +163,24 @@ class OrderRepo extends BaseRepo {
       order.rejectedBy = 'user';
     }
 
-    return order.save();
+    const opts = session ? { session } : {};
+    return order.save(opts);
   }
 
-  async cancelOrder(orderId, actor = 'user') {
-    const order = await this.getById(orderId);
-    if (!order) throw new Error('Order not found');
-
-    if (actor === 'user' && !['pending', 'prepared'].includes(order.status)) {
-      throw new Error('Customers can only cancel orders in pending or prepared status');
+  async cancelOrder(orderId, actor = 'user', userId) {
+    const filter = { _id: orderId, isDeleted: false };
+    if (actor === 'user') {
+      filter.userId = userId;
+      filter.status = { $in: ['pending', 'prepared'] };
+    } else {
+      filter.status = { $nin: ['delivered', 'canceled', 'rejected'] };
     }
 
-    if (actor === 'admin' && ['delivered', 'canceled', 'rejected'].includes(order.status)) {
-      throw new Error(`Cannot cancel an order in ${order.status} status`);
-    }
-
-    order.status = 'canceled';
-    order.canceledBy = actor;
-    return order.save();
+    return this.model.findOneAndUpdate(
+      filter,
+      { $set: { status: 'canceled', canceledBy: actor } },
+      { new: true, runValidators: true }
+    );
   }
 
   async rejectOrder(orderId) {
@@ -154,47 +196,12 @@ class OrderRepo extends BaseRepo {
     return order.save();
   }
 
-  async updatePendingOrderItems(orderId, products) {
-    const order = await this.getById(orderId);
-    if (!order) throw new Error('Order not found');
-
-    if (order.status !== 'pending') {
-      throw new Error('Order items can only be modified while in pending status');
-    }
-
-    const subtotal = products.reduce(
-      (sum, item) => sum + (item.quantity * item.price),
-      0
+  async updatePendingOrderItems(orderId, userId, products) {
+    return this.model.findOneAndUpdate(
+      { _id: orderId, userId, isDeleted: false, status: 'pending' },
+      { $set: { products } },
+      { new: true, runValidators: true }
     );
-    const shippingFee = order.shippingFee || 0;
-    const total = subtotal + shippingFee;
-
-    order.products = products;
-    order.subtotal = subtotal;
-    order.total = total;
-    order.Total = total;
-
-    return order.save();
-  }
-
-  async updateShippingFee(orderId, shippingFee) {
-    const order = await this.getById(orderId);
-    if (!order) throw new Error('Order not found');
-
-    if (order.status !== 'pending') {
-      throw new Error('Shipping fee can only be modified while order is pending');
-    }
-
-    order.shippingFee = shippingFee;
-    const subtotal = order.subtotal || order.products.reduce(
-      (sum, item) => sum + (item.quantity * item.price),
-      0
-    );
-    order.subtotal = subtotal;
-    order.total = subtotal + shippingFee;
-    order.Total = order.total;
-
-    return order.save();
   }
 
   async syncPendingOrderPrices(orderId, latestProductsMap) {
@@ -217,13 +224,6 @@ class OrderRepo extends BaseRepo {
     });
 
     if (hasChanges) {
-      const subtotal = order.products.reduce(
-        (sum, item) => sum + (item.quantity * item.price),
-        0
-      );
-      order.subtotal = subtotal;
-      order.total = subtotal + (order.shippingFee || 0);
-      order.Total = order.total;
       await order.save();
     }
 

@@ -1,0 +1,62 @@
+<dialog #dialog class="order-dialog" aria-labelledby="order-dialog-heading" (click)="backdropClick($event)" (cancel)="onCancel($event)" (close)="dialogClosed()">
+  <header class="dialog-header">
+    <div><p class="eyebrow">{{ isAdmin ? 'ORDER MANAGEMENT' : 'YOUR ORDER' }}</p><h2 id="order-dialog-heading">Order details</h2></div>
+    <button class="close-button" type="button" aria-label="Close order details" (click)="close()">×</button>
+  </header>
+  <div class="dialog-content">
+    @if (loading()) { <div class="dialog-state" role="status">Loading order details…</div> }
+    @else if (notFound()) { <div class="dialog-state"><h3>Order not found</h3><p>This order is unavailable.</p></div> }
+    @else if (error()) { <div class="dialog-state error" role="alert"><p>{{ error() }}</p><button class="btn" type="button" (click)="loadOrder()">Try again</button></div> }
+    @else if (order(); as order) {
+      <div class="order-overview">
+        <div><span class="overline">ORDER NUMBER</span><strong>#{{ order._id }}</strong><time>{{ date(order.createdAt) }}</time></div>
+        <span class="status-badge" [class]="statusClass(order.status)">{{ order.status }}</span>
+      </div>
+      <div class="details-grid">
+        @if (isAdmin) {
+          <section class="detail-block"><p class="overline">CUSTOMER</p><h3>{{ customerName() }}</h3>@if (customerEmail()) {<p>{{ customerEmail() }}</p>}</section>
+        }
+        <section class="detail-block"><p class="overline">DELIVERY</p><h3>Address</h3><p>{{ shippingAddress() || 'Address unavailable' }}</p><h3>Phone</h3><p>{{ phoneNumber() || 'Phone unavailable' }}</p><span class="cod-label">Cash on Delivery</span></section>
+      </div>
+      <section class="items-section">
+        <div class="section-title"><p class="overline">IN THIS ORDER</p><span>{{ order.products.length }} item{{ order.products.length === 1 ? '' : 's' }}</span></div>
+        @for (item of order.products; track $index) {
+          <article class="order-item">
+            @if (productImage(item)) {<img [src]="productImage(item) | mediaUrl" [alt]="productName(item)" />}
+            @else {<span class="item-placeholder">M</span>}
+            <div class="item-description"><h3>{{ productName(item) }}</h3><span>Quantity {{ item.quantity }}</span></div>
+            <div class="item-pricing"><strong>{{ item.price | number:'1.2-2' }}</strong>
+              @if (item.isPriceChanged && item.previousPrice !== null) {<span class="price-change">Previous {{ item.previousPrice | number:'1.2-2' }}</span>}
+              @if (item.isChanged) {<span class="modified-label">Modified while order was pending</span>}
+            </div>
+          </article>
+        }
+      </section>
+      @if (isAdmin) {
+        <section class="admin-actions">
+          <label for="order-status">Update status</label>
+          <select id="order-status" [value]="order.status" (change)="updateStatus($any($event.target).value)" [disabled]="saving() || statuses().length === 0">
+            <option [value]="order.status">{{ order.status }}</option>
+            @for (status of statuses(); track status) {<option [value]="status">{{ status }}</option>}
+          </select>
+        </section>
+      }
+    }
+  </div>
+  <footer class="dialog-footer">
+    @if (order() && canCancel()) {<button class="btn btn-danger" type="button" (click)="cancelOrder()" [disabled]="saving()">Cancel order</button>}
+    @if (isAdmin && order()?.status === 'delivered') {<button class="btn btn-danger" type="button" (click)="refundOrder()" [disabled]="saving()">Refund</button>}
+    <button class="btn" type="button" (click)="openFullPage()">Full order page</button>
+    <button class="btn btn-primary" type="button" (click)="close()">Done</button>
+  </footer>
+</dialog>
+@if (pendingAction()) {
+  <app-confirmation-dialog
+    [title]="pendingAction() === 'status' ? 'Update order status?' : pendingAction() === 'cancel' ? 'Cancel this order?' : 'Refund this order?'"
+    [message]="pendingAction() === 'status' ? 'The order status will be updated if this transition is still allowed.' : pendingAction() === 'cancel' ? 'The order will be canceled if it remains eligible.' : 'The delivered order will be submitted to the refund workflow.'"
+    [confirmLabel]="pendingAction() === 'status' ? 'Update status' : pendingAction() === 'cancel' ? 'Cancel order' : 'Refund order'"
+    [destructive]="pendingAction() !== 'status'"
+    (confirmed)="confirmPendingAction()"
+    (dismissed)="cancelPendingAction()"
+  />
+}

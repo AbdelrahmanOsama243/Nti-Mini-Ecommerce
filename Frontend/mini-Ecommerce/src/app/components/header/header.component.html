@@ -1,0 +1,56 @@
+@if (!isAdminArea()) {
+  <div class="announcement-bar">Designed for the days you’ll remember <span>— Complimentary delivery on orders over $100</span></div>
+  <header class="store-header">
+    <div class="header-main">
+      <button class="menu-toggle" type="button" (click)="toggleMobileMenu()" [attr.aria-expanded]="mobileMenuOpen()" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="brand" routerLink="/" aria-label="Morrow home">
+        <span class="brand-mark">M</span><span class="brand-name">MORROW</span>
+      </a>
+      <form class="search-form" role="search" (submit)="$event.preventDefault(); search(searchInput.value)">
+        <label class="sr-only" for="store-search">Search products</label>
+        <input #searchInput id="store-search" type="search" placeholder="Search pieces, seasons, stories…" />
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </button>
+      </form>
+      <div class="header-tools">
+        @if (restoreComplete()) {
+          @if (isAuthenticated()) {
+            <a class="tool-link account-link" routerLink="/account/profile" aria-label="Personal profile">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+              <span>Profile</span>
+            </a>
+            <button class="tool-link logout-link" type="button" (click)="logout()">Sign out</button>
+          } @else {
+            <a class="tool-link account-link" routerLink="/login" aria-label="Sign in">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+              <span>Sign in</span>
+            </a>
+          }
+        } @else {
+          <span class="auth-restoring" role="status">Restoring session…</span>
+        }
+        @if (role() !== 'admin') {
+          <a class="tool-link cart-link" routerLink="/cart" aria-label="Shopping bag">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 13H5L4 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg>
+            <span>Bag</span><span class="cart-count">{{ cartCount() }}</span>
+          </a>
+        }
+      </div>
+    </div>
+    <nav class="store-nav" [class.mobile-open]="mobileMenuOpen()" aria-label="Main navigation">
+      <a class="nav-link" routerLink="/products" [queryParams]="{search: null, mainCategory: null}">Discover</a>
+      @for (category of categories(); track category._id) {
+        <a class="nav-link" [routerLink]="['/products']" [queryParams]="{mainCategory: category._id, search: null}">
+          {{ category.name }}
+        </a>
+      }
+      <a class="nav-link" routerLink="/testimonials">Our Stories</a>
+      @if (isAuthenticated() && role() === 'admin') {
+        <a class="nav-link admin-link" routerLink="/admin/dashboard">Admin workspace</a>
+      }
+    </nav>
+  </header>
+}

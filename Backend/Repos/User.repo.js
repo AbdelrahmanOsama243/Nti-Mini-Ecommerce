@@ -10,6 +10,22 @@ class UserRepo extends BaseRepo {
     return this.findOne({ email });
   }
 
+  async hasOtherAddressReference(userId, addressId) {
+    return !!(await this.model.exists({
+      _id: { $ne: userId },
+      addresses: addressId,
+      isDeleted: false,
+    }));
+  }
+
+  async hasOtherPhoneNumberReference(userId, phoneNumberId) {
+    return !!(await this.model.exists({
+      _id: { $ne: userId },
+      phoneNumbers: phoneNumberId,
+      isDeleted: false,
+    }));
+  }
+
   async createUser(userData) {
     return this.create(userData);
   }

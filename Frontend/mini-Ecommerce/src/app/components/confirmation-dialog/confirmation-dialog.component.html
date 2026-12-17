@@ -1,0 +1,9 @@
+<dialog #dialog class="confirmation-dialog" aria-labelledby="confirmation-title" (cancel)="onCancel($event)" (close)="onClose()" (click)="backdropClick($event)">
+  <div class="confirmation-mark" aria-hidden="true">{{ destructive ? '!' : '?' }}</div>
+  <h2 id="confirmation-title">{{ title }}</h2>
+  <p>{{ message }}</p>
+  <div class="confirmation-actions">
+    <button class="btn" type="button" (click)="dismiss()">{{ cancelLabel }}</button>
+    <button class="btn" [class.btn-danger]="destructive" [class.btn-primary]="!destructive" type="button" (click)="confirm()">{{ confirmLabel }}</button>
+  </div>
+</dialog>

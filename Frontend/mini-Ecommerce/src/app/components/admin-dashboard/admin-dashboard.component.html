@@ -1,0 +1,83 @@
+<section class="dashboard-page">
+  <div class="dashboard-header">
+    <p class="eyebrow">YOUR STORE, AT A GLANCE</p>
+    <h1>Overview</h1>
+    <p class="subtitle">A live view of products, orders, customers, and stories.</p>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading statistics&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadStats()">Try again</button>
+  } @else if (stats()) {
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h3>Products</h3>
+        <div class="stat-value">{{ stats()!.products.total }}</div>
+        <div class="stat-detail">
+          <span class="stat-item">Visible: {{ stats()!.products.visible }}</span>
+          <span class="stat-item">Hidden: {{ stats()!.products.hidden }}</span>
+          <span class="stat-item low-stock">Low Stock: {{ stats()!.products.lowStock }}</span>
+        </div>
+        <button class="btn btn-outline stat-action" type="button" (click)="goToProducts()">Manage Products</button>
+      </div>
+
+      <div class="stat-card">
+        <h3>Orders</h3>
+        <div class="stat-value">{{ stats()!.orders.total }}</div>
+        <div class="stat-detail">
+          <span class="stat-item pending">Pending: {{ stats()!.orders.pending }}</span>
+          <span class="stat-item prepared">Prepared: {{ stats()!.orders.prepared }}</span>
+          <span class="stat-item shipped">Shipped: {{ stats()!.orders.shipped }}</span>
+          <span class="stat-item delivered">Delivered: {{ stats()!.orders.delivered }}</span>
+          <span class="stat-item canceled">Canceled: {{ stats()!.orders.canceled }}</span>
+          <span class="stat-item rejected">Rejected: {{ stats()!.orders.rejected }}</span>
+          <span class="stat-item refunded">Refunded: {{ stats()!.orders.refunded }}</span>
+        </div>
+        <button class="btn btn-outline stat-action" type="button" (click)="goToOrders()">Manage Orders</button>
+      </div>
+
+      <div class="stat-card">
+        <h3>Customers</h3>
+        <div class="stat-value">{{ stats()!.customers.total }}</div>
+        <div class="stat-detail">
+          <span class="stat-item">Total registered customers</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <h3>Testimonials</h3>
+        <div class="stat-value">{{ stats()!.reviews.total }}</div>
+        <div class="stat-detail">
+          <span class="stat-item hidden">Hidden: {{ stats()!.reviews.hidden }}</span>
+        </div>
+        <button class="btn btn-outline stat-action" type="button" (click)="goToReviews()">Manage Testimonials</button>
+      </div>
+    </div>
+
+    <div class="dashboard-actions">
+      <h3>Quick Actions</h3>
+      <div class="action-grid">
+        <button class="btn btn-primary action-btn" type="button" (click)="goToProducts()">
+          <span class="action-icon">PR</span>
+          <span>Products</span>
+        </button>
+        <button class="btn btn-primary action-btn" type="button" (click)="goToOrders()">
+          <span class="action-icon">OR</span>
+          <span>Orders</span>
+        </button>
+        <button class="btn btn-primary action-btn" type="button" (click)="goToReviews()">
+          <span class="action-icon">ST</span>
+          <span>Testimonials</span>
+        </button>
+        <button class="btn btn-primary action-btn" type="button" (click)="goToInventory()">
+          <span class="action-icon">IN</span>
+          <span>Inventory</span>
+        </button>
+      </div>
+    </div>
+
+  }
+
+</section>

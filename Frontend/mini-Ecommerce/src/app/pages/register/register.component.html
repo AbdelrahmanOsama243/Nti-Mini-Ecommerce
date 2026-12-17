@@ -1,0 +1,32 @@
+<main class="auth-page">
+  <aside class="auth-story register-story">
+    <span class="story-wordmark">MORROW</span>
+    <div><p class="eyebrow">MAKE YOURSELF AT HOME</p><h1>Good to have<br />you around.</h1><p>Create an account to keep your favorite everyday pieces close.</p></div>
+    <span class="story-footnote">CLOTHING FOR THE IN-BETWEEN</span>
+  </aside>
+  <section class="auth-panel">
+    <div class="auth-heading"><p class="eyebrow">JOIN THE COMMUNITY</p><h2>Create account</h2><p>A few details and you're all set.</p></div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-group">
+        <label for="name">Your name</label>
+        <input id="name" formControlName="name" type="text" autocomplete="name" placeholder="How should we call you?" />
+        @if (form.get('name')?.invalid && form.get('name')?.touched) { <span class="field-error">Enter a name between 3 and 80 characters.</span> }
+      </div>
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input id="email" formControlName="email" type="email" autocomplete="email" placeholder="you@example.com" />
+        @if (form.get('email')?.invalid && form.get('email')?.touched) { <span class="field-error">Enter a valid email address.</span> }
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-field"><input id="password" formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" placeholder="At least 8 characters" /><button type="button" (click)="togglePassword()" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">{{ showPassword() ? 'Hide' : 'Show' }}</button></div>
+        @if (form.get('password')?.invalid && form.get('password')?.touched) { <span class="field-error">Use at least 8 characters.</span> }
+      </div>
+      @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+      @if (fieldErrors.length) { <ul class="form-error-list" role="alert">@for (item of fieldErrors; track item.field) { <li>{{ item.message }}</li> }</ul> }
+      <button class="auth-submit" type="submit" [disabled]="loading || form.invalid">{{ loading ? 'Creating account…' : 'Create account' }} <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-footer">Already have an account? <a routerLink="/login">Sign in</a></p>
+    <a class="continue-browsing" routerLink="/">Continue browsing</a>
+  </section>
+</main>

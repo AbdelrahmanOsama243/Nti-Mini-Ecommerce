@@ -1,0 +1,28 @@
+<article class="product-card">
+  <button class="product-visual" type="button" (click)="openDetails()" [attr.aria-label]="'View ' + product.name">
+    @if (product.images?.length) {
+      <img [src]="product.images[0] | mediaUrl" [alt]="product.name" loading="lazy" />
+    } @else {
+      <span class="image-fallback">MORROW</span>
+    }
+    @if (product.isNew) { <span class="product-badge">New</span> }
+    @else if (product.isBestSeller) { <span class="product-badge">Bestseller</span> }
+    @if (product.stock <= 0) { <span class="stock-badge">Sold out</span> }
+    @else if (product.stock <= 3) { <span class="stock-badge low">Few left</span> }
+  </button>
+  <div class="product-copy">
+    <div class="product-title-row">
+      <button class="product-name" type="button" (click)="openDetails()">{{ product.name }}</button>
+      <span class="product-price">{{ product.price | number:'1.2-2' }}</span>
+    </div>
+    <div class="product-meta">
+      <span>{{ product.seasons?.join(' · ') || 'Everyday' }}</span>
+      @if (isCustomer()) {
+      <button class="add-button" type="button" (click)="addToCart($event)" [disabled]="product.stock <= 0 || adding() || !authReady()">
+        {{ product.stock <= 0 ? 'Unavailable' : adding() ? 'Adding…' : 'Add to bag +' }}
+      </button>
+    }
+    </div>
+    @if (feedback()) { <span class="feedback" role="status">{{ feedback() }}</span> }
+  </div>
+</article>

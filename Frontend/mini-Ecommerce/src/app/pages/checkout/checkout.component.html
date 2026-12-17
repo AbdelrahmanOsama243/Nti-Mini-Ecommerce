@@ -1,0 +1,94 @@
+<section class="checkout-page">
+  <div class="checkout-header">
+    <h1>Checkout</h1>
+    <p class="payment-note">Payment method: <strong>Cash on Delivery (COD)</strong></p>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Processing your order&hellip;</div>
+  } @else if (success()) {
+    <div class="success">
+      <h2>Order placed successfully!</h2>
+      <p class="order-id">Order ID: <strong>{{ orderId() }}</strong></p>
+      <p>Your order is now <strong>pending</strong>. The owner will prepare and ship it manually.</p>
+      <div class="success-actions">
+        <button class="btn btn-primary" type="button" (click)="goToOrderDetails()">View Order Details</button>
+        <button class="btn btn-outline" type="button" (click)="goToCart()">Back to Cart</button>
+      </div>
+    </div>
+  } @else {
+    @if (error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+        @if (priceReviewRequired()) {
+          <p>Review the highlighted prices below. Place the order again to confirm these updated prices.</p>
+        }
+      </div>
+    }
+    <form class="checkout-form" (ngSubmit)="placeOrder()">
+      <div class="form-group">
+        <label for="shipping-address">Shipping address <span class="required">*</span></label>
+        <select id="shipping-address" class="form-select" [value]="selectedAddressId()" (change)="onAddressChange($any($event.target).value)">
+          <option value="">Select an address</option>
+          @for (address of addresses(); track address._id) {
+            <option [value]="address._id">{{ address.address }}</option>
+          }
+        </select>
+        @if (addresses().length === 0) {
+          <p class="hint">No addresses found. Add one in your profile first.</p>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="phone-number">Phone number <span class="required">*</span></label>
+        <select id="phone-number" class="form-select" [value]="selectedPhoneNumberId()" (change)="onPhoneChange($any($event.target).value)">
+          <option value="">Select a phone number</option>
+          @for (phone of phoneNumbers(); track phone._id) {
+            <option [value]="phone._id">{{ phone.number }}</option>
+          }
+        </select>
+        @if (phoneNumbers().length === 0) {
+          <p class="hint">No phone numbers found. Add one in your profile first.</p>
+        }
+      </div>
+
+      <div class="cart-summary">
+        <h3>Order items</h3>
+        @if (cart()?.products.length) {
+          <ul class="order-items">
+            @for (item of cart()!.products; track item.product) {
+              <li class="order-item">
+                <span class="item-name">{{ typeof item.product === 'string' ? 'Product' : $any(item.product).name }}</span>
+                <span class="item-qty">x {{ item.quantity }}</span>
+                <span class="item-price">
+                  @if (item.isPriceChanged && item.previousPrice !== null) {
+                    <span class="previous-price">{{ item.previousPrice | number:'1.2-2' }}</span>
+                    <span class="current-price" [class.price-increased]="item.price > item.previousPrice" [class.price-decreased]="item.price < item.previousPrice">
+                      {{ item.price | number:'1.2-2' }}
+                    </span>
+                    <span class="price-difference" [class.price-increased]="item.price > item.previousPrice" [class.price-decreased]="item.price < item.previousPrice">
+                      {{ priceDifferenceSign(item) }}{{ priceDifference(item) | number:'1.2-2' }}
+                    </span>
+                  } @else {
+                    {{ item.price | number:'1.2-2' }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-cart">Your cart is empty.</p>
+        }
+      </div>
+
+      <p class="cod-notice">You will pay in cash upon delivery. No online payment is processed.</p>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="loading() || !selectedAddressId() || !selectedPhoneNumberId() || cart()?.products.length === 0">
+          Place Order
+        </button>
+        <button class="btn btn-outline" type="button" (click)="goToCart()" [disabled]="loading()">Back to Cart</button>
+      </div>
+    </form>
+  }
+</section>

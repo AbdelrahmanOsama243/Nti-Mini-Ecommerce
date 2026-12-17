@@ -7,9 +7,42 @@ const getMainCategories = async (req, res, next) => {
     const options = isValid ? value : { page: 1, limit: 10 };
 
     const result = await MainCategoryRepo.findActiveWithPagination(
-      { isVisible: true },
+      { isVisible: { $ne: false } },
       options
     );
+
+    res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAdminMainCategories = async (req, res, next) => {
+  try {
+    const { isValid, value } = validate(paginationSchema, req.query);
+    const options = isValid ? value : { page: 1, limit: 10 };
+
+    const { isVisible, isDeleted, search } = req.query;
+
+    let filter = { isDeleted: isDeleted !== undefined ? isDeleted === 'true' : false };
+
+    if (isVisible === 'true') filter.isVisible = { $ne: false };
+    if (isVisible === 'false') filter.isVisible = false;
+
+    if (search) {
+      filter.name = { $regex: search, $options: 'i' };
+    }
+
+    const result = await MainCategoryRepo.findWithPagination(filter, options);
 
     res.status(200).json({
       success: true,
@@ -40,7 +73,7 @@ const getMainCategoryById = async (req, res, next) => {
     const category = await MainCategoryRepo.findOne({
       _id: id,
       isDeleted: false,
-      isVisible: true,
+      isVisible: { $ne: false },
     });
 
     if (!category) {
@@ -193,6 +226,7 @@ const deleteMainCategory = async (req, res, next) => {
 
 module.exports = {
   getMainCategories,
+  getAdminMainCategories,
   getMainCategoryById,
   createMainCategory,
   updateMainCategory,

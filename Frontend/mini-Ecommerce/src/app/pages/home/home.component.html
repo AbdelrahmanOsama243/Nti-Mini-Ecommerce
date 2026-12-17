@@ -1,0 +1,149 @@
+<main class="home-page">
+  <section class="hero">
+    @if (products()[0]?.images?.[0]) { <img class="hero-image" [src]="products()[0].images[0] | mediaUrl" alt="" fetchpriority="high" /> }
+    <div class="hero-shade"></div>
+    <div class="hero-copy">
+      <p class="eyebrow">MORROW · EVERYDAY, RECONSIDERED</p>
+      @if (currentUser()) {
+        <h1>A good day<br />starts with you.</h1>
+        <p>Welcome back, {{ currentUser()?.name }}. Find a little something for the days ahead.</p>
+      } @else {
+        <h1>Wear what<br />moves with you.</h1>
+        <p>Easy pieces, thoughtful details, and room to make them your own.</p>
+      }
+      <a class="hero-button" routerLink="/products">Explore the collection <span aria-hidden="true">→</span></a>
+    </div>
+    <span class="hero-caption">Considered clothing for everyday life</span>
+  </section>
+
+  @if (currentUser()?.role === 'admin') {
+    <section class="pending-orders-section" aria-labelledby="pending-orders-heading">
+      <div class="pending-orders-header">
+        <div>
+          <p class="eyebrow">FULFILLMENT QUEUE</p>
+          <h2 id="pending-orders-heading">Pending Orders
+            @if (!pendingOrdersLoading() && !pendingOrdersError()) {
+              <span class="pending-count">{{ pendingOrders().length }}</span>
+            }
+          </h2>
+          <p class="pending-description">Oldest orders appear first.</p>
+        </div>
+        <button class="btn btn-outline" type="button" (click)="loadPendingOrders()" [disabled]="pendingOrdersLoading()">
+          {{ pendingOrdersLoading() ? 'Refreshing…' : 'Refresh orders' }}
+        </button>
+      </div>
+
+      @if (pendingOrdersLoading()) {
+        <div class="loader" role="status">Loading pending orders&hellip;</div>
+      } @else if (pendingOrdersError()) {
+        <div class="alert-error" role="alert">{{ pendingOrdersError() }}</div>
+        <button class="btn" type="button" (click)="loadPendingOrders()">Try again</button>
+      } @else if (pendingOrders().length === 0) {
+        <div class="pending-empty">
+          <h3>No pending orders. You’re all caught up.</h3>
+          <p>New customer orders will appear here after you refresh.</p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>Order reference</th>
+                <th>Customer</th>
+                <th>Created</th>
+                <th>Items</th>
+                <th>Products and item prices</th>
+                <th>Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of pendingOrders(); track order._id) {
+                <tr>
+                  <td class="order-id">#{{ order._id }}</td>
+                  <td>{{ customerName(order) }}</td>
+                  <td>{{ order.createdAt | date:'medium' }}</td>
+                  <td>{{ itemCount(order) }}</td>
+                  <td>
+                    @for (item of order.products; track $index) {
+                      <div class="pending-product">
+                        <span>{{ productName(item) }} × {{ item.quantity }}</span>
+                        <span class="pending-item-price">EGP {{ item.price | number:'1.2-2' }}</span>
+                      </div>
+                    }
+                  </td>
+                  <td><span class="status-pending">pending</span></td>
+                  <td>
+                    <button class="btn btn-outline" type="button" (click)="viewOrder(order._id)">View details</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (selectedOrderId()) {
+      <app-order-details-dialog
+        [orderId]="selectedOrderId()!"
+        [isAdmin]="true"
+        (closed)="selectedOrderId.set(null)"
+        (changed)="onOrderChanged()"
+      />
+    }
+  }
+
+  @if (loading()) {
+    <div class="home-loading" role="status">A moment while we gather the collection…</div>
+  } @else if (error()) {
+    <section class="home-state"><h2>We couldn't load the collection</h2><p>{{ error() }}</p><button class="btn btn-primary" type="button" (click)="loadProducts()">Try again</button></section>
+  } @else if (!hasProducts()) {
+    <section class="home-state"><p class="eyebrow">A FRESH START</p><h2>The next good thing is on its way.</h2><p>There are no pieces to show right now. Please check back soon.</p></section>
+  } @else if (hasActiveFilters()) {
+    <section class="home-section result-section">
+      <div class="section-heading"><div><p class="eyebrow">YOUR EDIT</p><h2>Matching pieces</h2></div><a routerLink="/products">View the collection <span>→</span></a></div>
+      <div class="product-grid">@for (product of products(); track product._id) {<app-product-card [product]="product" />}</div>
+    </section>
+  } @else {
+    @if (categories().length > 0 || categoryError()) {
+      <section class="category-section">
+        <div class="section-heading"><div><p class="eyebrow">MADE TO MIX, MADE TO MOVE</p><h2>Find your kind of everyday</h2></div><a routerLink="/products">Shop all <span>→</span></a></div>
+        @if (categoryError()) { <p class="category-error" role="status">{{ categoryError() }}</p><button class="btn" type="button" (click)="loadCategories()">Retry collections</button> }
+        <div class="category-list">
+          @for (category of categories(); track category._id) {
+            <a class="category-link" [routerLink]="['/products']" [queryParams]="{mainCategory: category._id}">
+              <span>{{ category.name }}</span><span class="category-arrow" aria-hidden="true">↗</span>
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    @if (newArrivals().length > 0) {
+      <section class="home-section">
+        <div class="section-heading"><div><p class="eyebrow">JUST LANDED</p><h2>New arrivals</h2></div><a [routerLink]="['/products']" [queryParams]="{isNew: true}">See what's new <span>→</span></a></div>
+        <div class="product-grid">@for (product of newArrivals(); track product._id) {<app-product-card [product]="product" />}</div>
+      </section>
+    }
+
+    @if (bestSellers().length > 0) {
+      <section class="home-section">
+        <div class="section-heading"><div><p class="eyebrow">THE WELL-LOVED ONES</p><h2>Best sellers</h2></div><a [routerLink]="['/products']" [queryParams]="{isBestSeller: true}">Shop favorites <span>→</span></a></div>
+        <div class="product-grid">@for (product of bestSellers(); track product._id) {<app-product-card [product]="product" />}</div>
+      </section>
+    }
+
+    @if (newArrivals().length === 0 && bestSellers().length === 0) {
+      <section class="home-section">
+        <div class="section-heading"><div><p class="eyebrow">THE COLLECTION</p><h2>Pieces for the in-between</h2></div><a routerLink="/products">Shop all <span>→</span></a></div>
+        <div class="product-grid">@for (product of products(); track product._id) {<app-product-card [product]="product" />}</div>
+      </section>
+    }
+
+    <section class="story-band">
+      <div><p class="eyebrow">MORE THAN WHAT YOU WEAR</p><h2>Good things are<br />better shared.</h2><p>Read notes from the Morrow community and the everyday moments worth keeping.</p><a routerLink="/testimonials">Read our stories <span>→</span></a></div>
+      <div class="story-mark" aria-hidden="true">M.</div>
+    </section>
+  }
+</main>

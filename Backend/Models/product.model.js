@@ -3,7 +3,7 @@ const productCategorySchema = new mongoose.Schema(
   {
     mainCategory: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "MainCategory",
+      ref: "Maincategory",
       required: true,
     },
     subCategory: {
@@ -38,9 +38,10 @@ const productSchema = new mongoose.Schema(
     stock: {
       type: Number,
       required: true,
+      min: 0,
       validate: {
         validator: Number.isInteger,
-        message: "Stock must be an integer.",
+        message: "Stock must be a non-negative integer.",
       },
     },
     images: {

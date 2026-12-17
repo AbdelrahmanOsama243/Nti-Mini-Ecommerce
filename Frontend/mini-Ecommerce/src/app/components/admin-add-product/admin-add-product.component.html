@@ -1,0 +1,96 @@
+<section class="admin-add-product-page">
+  <div class="form-header">
+    <h1>Add Product</h1>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back to Products
+    </button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-group">
+      <label class="form-label">Product Name <span class="required">*</span></label>
+      <input formControlName="name" type="text" class="form-input" placeholder="Enter product name" />
+      @if (form.get('name')?.invalid && form.get('name')?.touched) {
+        <span class="error">Product name is required (3-120 characters).</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description <span class="required">*</span></label>
+      <textarea formControlName="description" class="form-textarea" placeholder="Enter product description" rows="4"></textarea>
+      @if (form.get('description')?.invalid && form.get('description')?.touched) {
+        <span class="error">Description is required (10-3000 characters).</span>
+      }
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Price <span class="required">*</span></label>
+        <input formControlName="price" type="number" class="form-input" min="0" step="0.01" placeholder="0.00" />
+        @if (form.get('price')?.invalid && form.get('price')?.touched) {
+          <span class="error">Price must be a valid number (min 0).</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Stock <span class="required">*</span></label>
+        <input formControlName="stock" type="number" class="form-input" min="0" placeholder="0" />
+        @if (form.get('stock')?.invalid && form.get('stock')?.touched) {
+          <span class="error">Stock must be a whole number (min 0).</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Category Assignment <span class="required">*</span></label>
+      <app-category-selector [(selected)]="categories" />
+      @if (categories().length === 0) {
+        <span class="category-hint">Select at least one main category and a subcategory to assign.</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Seasons <span class="required">*</span></label>
+      <div class="season-grid">
+        @for (season of seasons; track season) {
+          <button
+            type="button"
+            class="season-btn" [class.selected]="isSelected(season)"
+            (click)="toggleSeason(season)"
+          >
+            {{ season }}
+          </button>
+        }
+      </div>
+      @if (form.get('seasons')?.invalid && form.get('seasons')?.touched) {
+        <span class="error">Select at least one season.</span>
+      }
+    </div>
+
+    <div class="form-group flags-group">
+      <label class="form-label">Flags</label>
+      <div class="flag-checkboxes">
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="isNew" /> New Arrival
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="isBestSeller" /> Best Seller
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="isVisible" /> Visible to Customers
+        </label>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" (click)="goBack()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="loading() || form.invalid">
+        {{ loading() ? 'Creating...' : 'Create Product' }}
+      </button>
+    </div>
+  </form>
+</section>

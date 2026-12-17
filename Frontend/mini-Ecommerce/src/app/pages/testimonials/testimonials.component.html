@@ -1,0 +1,52 @@
+<section class="testimonials-page">
+  <div class="testimonials-header">
+    <div><p class="eyebrow">MORROW COMMUNITY</p><h1>Stories, worn well.</h1><p class="subtitle">Thoughts and experiences shared by our customers.</p></div>
+    <button class="btn btn-primary" type="button" (click)="goToCreateReview()">Share your experience</button>
+  </div>
+
+  @if (total() > 0) { <p class="review-count">{{ total() }} customer stories</p> }
+
+  @if (loading()) {
+    <div class="loader">Loading testimonials&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadReviews()">Try again</button>
+  } @else if (!hasReviews()) {
+    <div class="empty">
+      <p>No testimonials yet.</p>
+      @if (total() === 0) {
+        <p class="empty-hint">Be the first to share your experience.</p>
+      }
+    </div>
+  } @else {
+    <div class="testimonials-list">
+      @for (review of reviews(); track review._id) {
+        <article class="testimonial-card">
+          <div class="testimonial-header">
+            <span class="customer-initial" aria-hidden="true">M</span>
+            <div class="customer-meta"><span class="customer-name">{{ customerName(review) }}</span><time class="review-date" [attr.datetime]="review.createdAt">{{ review.createdAt | date:'mediumDate' }}</time></div>
+          </div>
+          <div class="testimonial-rating">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+              <span class="star" [class.filled]="star <= review.rating">&starf;</span>
+            }
+            <span class="rating-value">({{ review.rating }})</span>
+          </div>
+          <div class="testimonial-content">
+            <p>{{ review.comment }}</p>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="pagination">
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+        &laquo; Prev
+      </button>
+      <span class="page-info">Page {{ page() }} of {{ totalPages() }}</span>
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() || totalPages() === 0">
+        Next &raquo;
+      </button>
+    </div>
+  }
+</section>

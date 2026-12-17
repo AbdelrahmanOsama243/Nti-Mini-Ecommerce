@@ -1,0 +1,70 @@
+<section class="admin-category-list-page">
+  <div class="list-header">
+    <div><p class="eyebrow">CATALOGUE STRUCTURE</p><h1>Main categories</h1><p class="list-subtitle">{{ total() }} categories</p></div>
+    <button class="btn btn-primary" type="button" (click)="goToAddCategory()">
+      + Add Main Category
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading categories&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadCategories()">Try again</button>
+  } @else if (categories().length === 0) {
+    <div class="empty">
+      <p>No main categories found.</p>
+    </div>
+  } @else {
+    <div class="table-scroll"><table class="categories-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>SubCategories</th>
+          <th>Visibility</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (category of categories(); track category._id) {
+          <tr>
+            <td>{{ category.name }}</td>
+            <td>{{ category.subcategories.length }}</td>
+            <td>
+              <span class="visibility-badge" [class]="'visibility-' + (category.isVisible ? 'visible' : 'hidden')">
+                {{ category.isVisible ? 'Visible' : 'Hidden' }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <button
+                class="btn btn-outline btn-visibility"
+                type="button"
+                (click)="toggleVisibility(category)"
+                [disabled]="isToggling(category._id)"
+              >
+                {{ isToggling(category._id) ? '...' : category.isVisible ? 'Hide' : 'Show' }}
+              </button>
+              <button
+                class="btn btn-outline btn-edit"
+                type="button"
+                (click)="goToEditCategory(category._id)"
+              >
+                Edit
+              </button>
+              <button
+                class="btn btn-danger btn-delete"
+                type="button"
+                (click)="deleteCategory(category._id)"
+                [disabled]="isDeleting(category._id)"
+              >
+                {{ isDeleting(category._id) ? 'Deleting...' : 'Delete' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    @if (totalPages() > 1) { <nav class="pagination" aria-label="Category pages"><button class="btn" type="button" (click)="goToPage(page()-1)" [disabled]="page() <= 1">Previous</button><span>Page {{ page() }} of {{ totalPages() }}</span><button class="btn" type="button" (click)="goToPage(page()+1)" [disabled]="page() >= totalPages()">Next</button></nav> }
+  }
+</section>
+@if (pendingDeleteId()) { <app-confirmation-dialog title="Delete this main category?" message="This category will be soft deleted and removed from the active catalogue." confirmLabel="Delete category" cancelLabel="Keep category" [destructive]="true" (confirmed)="confirmDelete()" (dismissed)="cancelDelete()" /> }

@@ -1,0 +1,58 @@
+<section class="my-orders-page">
+  <div class="orders-header">
+    <div><p class="eyebrow">YOUR MORROW</p><h1>My orders</h1><p class="orders-subtitle">A little look at what’s on its way.</p></div>
+    <label class="status-filter"><span>Show</span><select [value]="statusFilter()" (change)="setStatus($any($event.target).value)"><option value="">All orders</option>@for (status of statuses; track status) {<option [value]="status">{{ status }}</option>}</select></label>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading your orders&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadOrders()">Try again</button>
+  } @else if (orders().length === 0) {
+    <div class="empty">
+      <p>You have no orders yet.</p>
+      <button class="btn btn-outline" type="button" (click)="router.navigate(['/cart'])">Go to Cart</button>
+    </div>
+  } @else {
+    <ul class="orders-list">
+      @for (order of orders(); track order._id) {
+        <li class="order-card">
+          <div class="order-card-main">
+            <div class="order-id">
+              <span class="label">Order:</span>
+              <span class="value">{{ order._id }}</span>
+            </div>
+            <div class="order-date">
+              <span class="label">Date:</span>
+              <span class="value">{{ order.createdAt | date:'mediumDate' }}</span>
+            </div>
+            <div class="order-status">
+              <span class="label">Status:</span>
+              <span class="status-badge" [class]="statusClass(order.status)">{{ statusLabel(order.status) }}</span>
+            </div>
+            <div class="order-items-summary">
+              <span class="label">Items:</span>
+              <span class="value">{{ order.products.length }} item{{ order.products.length !== 1 ? 's' : '' }}</span>
+            </div>
+            <div class="order-preview">
+              @if (firstProductImage(order); as image) { <img [src]="image | mediaUrl" [alt]="firstProductName(order)" loading="lazy" /> }
+              <div><span class="label">Order includes</span><span class="value">{{ firstProductName(order) }}@if (order.products.length > 1) { and {{ order.products.length - 1 }} more }</span><span class="delivery-summary">{{ deliverySummary(order) }}</span></div>
+            </div>
+          </div>
+          <button class="btn btn-outline" type="button" (click)="viewOrder(order._id)">
+            View details
+          </button>
+        </li>
+      }
+    </ul>
+    @if (totalPages() > 1) { <nav class="pagination" aria-label="Order pages"><button class="btn" type="button" (click)="goToPage(page()-1)" [disabled]="page() <= 1">Previous</button><span>Page {{ page() }} of {{ totalPages() }}</span><button class="btn" type="button" (click)="goToPage(page()+1)" [disabled]="page() >= totalPages()">Next</button></nav> }
+  }
+</section>
+@if (selectedOrderId()) {
+  <app-order-details-dialog
+    [orderId]="selectedOrderId()!"
+    (closed)="selectedOrderId.set(null)"
+    (changed)="loadOrders()"
+  />
+}

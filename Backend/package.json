@@ -6,9 +6,12 @@
   "scripts": {
     "test": "node scripts/verifyAuth.js",
     "test:auth": "node scripts/verifyAuth.js",
+    "test:integration": "node scripts/verifyPhase.js",
+    "test:account": "node scripts/verifyAccount.js",
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "init-admin": "node scripts/initAdmin.js"
+    "init-admin": "node scripts/initAdmin.js",
+    "seed": "node scripts/seed.js"
   },
   "keywords": [],
   "author": "",

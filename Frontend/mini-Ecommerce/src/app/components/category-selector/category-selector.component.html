@@ -1,0 +1,103 @@
+<div class="category-selector">
+  @if (loading()) {
+    <p class="category-status" role="status">Loading categories&hellip;</p>
+  } @else if (error()) {
+    <div class="category-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn-link" (click)="retry()">Retry</button>
+    </div>
+  } @else {
+    <div class="main-picker">
+      <label class="selector-label" for="main-category-search">Main Categories</label>
+      @if (activeMainCategories().length === 0) {
+        <p class="category-empty">No main categories available.</p>
+      } @else {
+        <input
+          id="main-category-search"
+          class="form-input search-input"
+          type="search"
+          placeholder="Search main categories&hellip;"
+          aria-label="Search main categories"
+          [value]="searchText()"
+          (input)="onSearchInput($event)"
+        />
+
+        <div class="main-list" role="group" aria-label="Select main categories">
+          @for (mc of filteredMainCategories(); track mc._id) {
+            <label class="main-option">
+              <input
+                type="checkbox"
+                [checked]="isMainSelected(mc._id)"
+                (change)="toggleMain(mc._id)"
+              />
+              <span>{{ mc.name }}</span>
+            </label>
+          } @empty {
+            <p class="category-empty">No main categories match your search.</p>
+          }
+        </div>
+      }
+
+      @if (selectedMainCategories().length > 0) {
+        <div class="selected-mains">
+          <span class="chips-label">Selected main categories:</span>
+          <div class="chips">
+            @for (mc of selectedMainCategories(); track mc._id) {
+              <span class="chip">
+                {{ mc.name }}
+                <button
+                  type="button"
+                  class="chip-remove"
+                  [attr.aria-label]="'Remove main category ' + mc.name"
+                  (click)="removeMain(mc._id)"
+                >&#10005;</button>
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (selectedMainCategories().length > 0) {
+      <div class="sub-picker">
+        <span class="selector-label">SubCategories (grouped by parent)</span>
+        @for (mc of selectedMainCategories(); track mc._id) {
+          <fieldset class="sub-group">
+            <legend>{{ mc.name }}</legend>
+            @for (sc of subCategoriesForMain(mc); track sc._id) {
+              <label class="sub-option">
+                <input
+                  type="checkbox"
+                  [checked]="isSubSelected(mc._id, sc._id)"
+                  (change)="toggleSub(mc._id, sc._id)"
+                />
+                <span>{{ sc.name }}</span>
+              </label>
+            } @empty {
+              <p class="category-empty">No subcategories available for {{ mc.name }}.</p>
+            }
+          </fieldset>
+        }
+      </div>
+    } @else {
+      <p class="category-hint">Select a main category to view its subcategories.</p>
+    }
+
+    <div class="assigned-categories">
+      <p class="assigned-label">Assigned Categories:</p>
+      @for (cat of selected(); track cat.mainCategory + ':' + cat.subCategory; let i = $index) {
+        <div class="assigned-chip">
+          <span>{{ mainName(cat.mainCategory) }} / {{ subName(cat.subCategory) }}</span>
+          <button
+            type="button"
+            class="btn-remove"
+            [attr.aria-label]="'Remove ' + mainName(cat.mainCategory) + ' / ' + subName(cat.subCategory)"
+            (click)="removeAssignmentAt(i)"
+          >&#10005;</button>
+        </div>
+      } @empty {
+        <span class="assigned-none">No categories assigned.</span>
+      }
+    </div>
+  }
+</div>

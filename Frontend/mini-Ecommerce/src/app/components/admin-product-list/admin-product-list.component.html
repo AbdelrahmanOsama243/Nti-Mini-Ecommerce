@@ -1,0 +1,136 @@
+<section class="admin-product-list-page">
+  <div class="list-header">
+    <div><p class="eyebrow">CATALOGUE</p><h1>Products</h1><p class="list-subtitle">Curate the pieces available in your store.</p></div>
+    <button class="btn btn-primary" type="button" (click)="goToAddProduct()">+ Add product</button>
+  </div>
+
+  <div class="search-bar">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search products&hellip;"
+      [value]="search()"
+      (input)="onSearchChange($any($event.target).value)"
+    />
+    <span class="product-count">{{ total() }} products</span>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading products&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+    <button class="btn" type="button" (click)="loadProducts()">Try again</button>
+  } @else if (products().length === 0) {
+    <div class="empty">
+      <p>No products found.</p>
+    </div>
+  } @else {
+    <div class="table-scroll"><table class="products-table">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Categories</th>
+          <th>Seasons</th>
+          <th>Visibility</th>
+          <th>New / Best Seller</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (product of products(); track product._id) {
+          <tr class="product-row" (click)="openProduct(product._id)" tabindex="0"
+              (keydown.enter)="openProduct(product._id)" (keydown.space)="openProduct(product._id); $event.preventDefault()">
+            <td class="product-image-cell">
+              @if (product.images.length > 0) {
+                <img [src]="product.images[0] | mediaUrl" [alt]="product.name" class="product-thumb" />
+              } @else {
+                <div class="product-thumb placeholder">-</div>
+              }
+            </td>
+            <td>{{ product.name }}</td>
+            <td>{{ product.price | number:'1.2-2' }}</td>
+            <td class="stock-cell" [class]="'stock-cell ' + (product.stock <= 3 ? 'low-stock' : 'ok-stock')">
+              {{ product.stock }}
+            </td>
+            <td class="category-cell">{{ categoryLabel(product) }}</td>
+            <td>{{ seasonsLabel(product) }}</td>
+            <td>
+              <span class="visibility-badge" [class]="'visibility-' + (product.isVisible ? 'visible' : 'hidden')">
+                {{ product.isVisible ? 'Visible' : 'Hidden' }}
+              </span>
+            </td>
+            <td>
+              <span class="flag" [class]="'flag-' + (product.isNew ? 'new' : 'old')">{{ product.isNew ? 'New' : '' }}</span>
+              <span class="flag" [class]="'flag-' + (product.isBestSeller ? 'bestseller' : 'old')">{{ product.isBestSeller ? 'Best Seller' : '' }}</span>
+            </td>
+            <td class="actions-cell">
+              @if (product.stock < 0) {
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  (click)="correctNegativeStock(product); $event.stopPropagation()"
+                  [disabled]="correctingStock().has(product._id)"
+                >
+                  {{ correctingStock().has(product._id) ? 'Correcting...' : 'Set Stock to 0' }}
+                </button>
+              }
+              <button
+                class="btn btn-outline btn-visibility"
+                type="button"
+                (click)="toggleVisibility(product); $event.stopPropagation()"
+                [disabled]="isToggling(product._id)"
+              >
+                {{ isToggling(product._id) ? '...' : product.isVisible ? 'Hide' : 'Show' }}
+              </button>
+              <button
+                class="btn btn-outline btn-edit"
+                type="button"
+                (click)="goToEditProduct(product._id); $event.stopPropagation()"
+              >
+                Edit
+              </button>
+              <button
+                class="btn btn-danger btn-delete"
+                type="button"
+                (click)="requestDelete(product._id); $event.stopPropagation()"
+                [disabled]="isDeleting(product._id)"
+              >
+                {{ isDeleting(product._id) ? 'Deleting...' : 'Delete' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+
+    <div class="pagination">
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+        &laquo; Prev
+      </button>
+      <span class="page-info">Page {{ page() }} of {{ totalPages() }}</span>
+      <button class="btn btn-outline" type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() || totalPages() === 0">
+        Next &raquo;
+      </button>
+    </div>
+  }
+</section>
+@if (selectedProductId()) {
+  <app-product-details-dialog
+    [productId]="selectedProductId()!"
+    (closed)="closeProductDialog()"
+  />
+}
+@if (pendingDeleteId()) {
+  <app-confirmation-dialog
+    title="Delete this product?"
+    message="The product will be removed from the active catalogue. This uses the existing soft-delete workflow."
+    confirmLabel="Delete product"
+    cancelLabel="Keep product"
+    [destructive]="true"
+    (confirmed)="confirmDelete()"
+    (dismissed)="cancelDelete()"
+  />
+}

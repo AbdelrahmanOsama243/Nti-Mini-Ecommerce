@@ -3,16 +3,14 @@ const router = express.Router();
 const { authenticate, authorize } = require('../middlewares/authMiddleware');
 const orderController = require('../Controllers/order.controller');
 
-// Customer routes
-router.post('/', authenticate, orderController.createOrder);
+router.post('/', authenticate, authorize('customer'), orderController.createOrder);
 router.get('/', authenticate, orderController.getMyOrders);
 router.get('/:orderId', authenticate, orderController.getOrderById);
 router.patch('/:orderId/items', authenticate, orderController.updateOrderItems);
 router.patch('/:orderId/cancel', authenticate, orderController.cancelOrder);
 router.patch('/:orderId/reject', authenticate, orderController.rejectOrder);
-
-// Admin routes
 router.get('/admin/all-orders', authenticate, authorize('admin'), orderController.getAllOrders);
+router.get('/admin/pending-orders', authenticate, authorize('admin'), orderController.getPendingOrders);
 router.get('/admin/:orderId', authenticate, authorize('admin'), orderController.getOrderByIdAdmin);
 router.patch('/admin/:orderId/status', authenticate, authorize('admin'), orderController.updateOrderStatus);
 router.patch('/admin/:orderId/cancel', authenticate, authorize('admin'), orderController.cancelOrderAdmin);

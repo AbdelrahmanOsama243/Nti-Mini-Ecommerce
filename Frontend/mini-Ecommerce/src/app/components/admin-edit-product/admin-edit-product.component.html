@@ -1,0 +1,218 @@
+<section class="admin-edit-product-page">
+  <div class="form-header">
+    <h1>Edit Product</h1>
+    <button class="btn btn-outline" type="button" (click)="goBack()">
+      &larr; Back to Products
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loader">Loading product&hellip;</div>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else if (product()) {
+    <div class="edit-layout">
+      <div class="edit-form-column">
+        <form [formGroup]="form" (ngSubmit)="updateProduct()">
+          <div class="form-group">
+            <label class="form-label">Product Name <span class="required">*</span></label>
+            <input formControlName="name" type="text" class="form-input" placeholder="Enter product name" />
+            @if (form.get('name')?.invalid && form.get('name')?.touched) {
+              <span class="error">Product name is required (3-120 characters).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description <span class="required">*</span></label>
+            <textarea formControlName="description" class="form-textarea" placeholder="Enter product description" rows="4"></textarea>
+            @if (form.get('description')?.invalid && form.get('description')?.touched) {
+              <span class="error">Description is required (10-3000 characters).</span>
+            }
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Price <span class="required">*</span></label>
+              <input formControlName="price" type="number" class="form-input" min="0" step="0.01" placeholder="0.00" />
+              @if (form.get('price')?.invalid && form.get('price')?.touched) {
+                <span class="error">Price must be a valid number (min 0).</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Stock <span class="required">*</span></label>
+              <input formControlName="stock" type="number" class="form-input" min="0" placeholder="0" />
+              @if (form.get('stock')?.invalid && form.get('stock')?.touched) {
+                <span class="error">Stock must be a whole number (min 0).</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group flags-group">
+            <label class="form-label">Flags</label>
+            <div class="flag-checkboxes">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="isNew" /> New Arrival
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="isBestSeller" /> Best Seller
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="isVisible" /> Visible to Customers
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group category-section">
+            <label class="form-label">Category Assignment</label>
+            <app-category-selector [(selected)]="categories" />
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-error">{{ error() }}</div>
+          }
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-outline" (click)="goBack()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || !hasChanges() || form.invalid">
+              {{ saving() ? 'Saving...' : 'Update Product' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="stock-section">
+          <h3>Update Stock</h3>
+          <form [formGroup]="stockForm" (ngSubmit)="updateStock()">
+            <div class="form-group">
+              <label class="form-label">New Stock Quantity</label>
+              <input formControlName="stock" type="number" class="form-input" min="0" placeholder="0" />
+              @if (stockForm.get('stock')?.invalid && stockForm.get('stock')?.touched) {
+                <span class="error">Stock must be a whole number (min 0).</span>
+              }
+              @if (isStockLow()) {
+                <span class="error low-stock-hint">Low stock warning: {{ product()!.stock }} units remaining.</span>
+              }
+            </div>
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || stockForm.invalid">
+              {{ saving() ? 'Updating...' : 'Update Stock' }}
+            </button>
+          </form>
+        </div>
+
+        <div class="visibility-section">
+          <h3>Product Visibility</h3>
+          <p class="visibility-desc">
+            {{ product()!.isVisible ? 'This product is visible to customers.' : 'This product is hidden from the storefront.' }}
+          </p>
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="toggleVisibility()"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Toggling...' : product()!.isVisible ? 'Hide Product' : 'Show Product' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="edit-media-column">
+        <div class="media-section">
+          <h3>Product Media</h3>
+          <p class="media-desc">Images and videos for this product.</p>
+
+          <div class="media-grid">
+            @for (img of product()!.images; track img) {
+              <div class="media-item image-item">
+                <img [src]="img | mediaUrl" [alt]="product()!.name" class="media-thumb" />
+                <button type="button" class="btn-delete-media" (click)="toggleDeleteImage(img)" [title]="'Remove ' + img">
+                  ✕
+                </button>
+                @if (isImageMarkedForDelete(img)) {
+                  <span class="delete-badge">Marked for deletion</span>
+                }
+              </div>
+            }
+            @for (vid of product()!.videos; track vid) {
+              <div class="media-item video-item">
+                <div class="media-thumb video-placeholder">▶</div>
+                <span class="media-filename">{{ vid }}</span>
+                <button type="button" class="btn-delete-media" (click)="toggleDeleteVideo(vid)" [title]="'Remove ' + vid">
+                  ✕
+                </button>
+                @if (isVideoMarkedForDelete(vid)) {
+                  <span class="delete-badge">Marked for deletion</span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="media-upload">
+            <label class="form-label">Add Images</label>
+            <input type="file" class="file-input" accept="image/jpeg,image/png,image/webp" multiple (change)="onImageFilesChange($event)" />
+            <label class="form-label">Add Videos</label>
+            <input type="file" class="file-input" accept="video/mp4,video/webm" multiple (change)="onVideoFilesChange($event)" />
+            <p class="upload-hint">
+              Selected: {{ newImageFiles().length }} image(s), {{ newVideoFiles().length }} video(s).
+              Max 20MB per file.
+            </p>
+            <button type="button" class="btn btn-primary" (click)="addMedia()" [disabled]="uploading() || (newImageFiles().length === 0 && newVideoFiles().length === 0)">
+              {{ uploading() ? 'Uploading...' : 'Add Media' }}
+            </button>
+          </div>
+
+          <div class="media-upload">
+            <label class="form-label" for="media-to-replace">Replace one existing media file</label>
+            <select id="media-to-replace" class="form-input" (change)="onReplaceTargetChange($event, replacementInput)" [disabled]="uploading()">
+              <option value="">Select an image or video</option>
+              @for (img of product()!.images; track img) {
+                <option [value]="'image:' + img">Image: {{ img }}</option>
+              }
+              @for (vid of product()!.videos; track vid) {
+                <option [value]="'video:' + vid">Video: {{ vid }}</option>
+              }
+            </select>
+            <label class="form-label" for="replacement-file">Replacement file</label>
+            <input
+              id="replacement-file"
+              #replacementInput
+              type="file"
+              class="file-input"
+              [accept]="selectedMediaToReplace()?.type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm'"
+              [disabled]="!selectedMediaToReplace() || uploading()"
+              (change)="onReplacementFileChange($event)"
+            />
+            <button
+              type="button"
+              class="btn btn-outline"
+              (click)="replaceMedia()"
+              [disabled]="uploading() || !selectedMediaToReplace() || !replacementFile()"
+            >
+              {{ uploading() ? 'Updating...' : 'Replace Selected Media' }}
+            </button>
+          </div>
+
+          @if (imagesToDelete().length > 0 || videosToDelete().length > 0) {
+            <div class="pending-deletes">
+              <p>Marked for deletion:</p>
+              <ul class="delete-list">
+                @for (path of imagesToDelete(); track path) {
+                  <li>{{ path }} (image)</li>
+                }
+                @for (path of videosToDelete(); track path) {
+                  <li>{{ path }} (video)</li>
+                }
+              </ul>
+              <button type="button" class="btn btn-danger" (click)="deleteMedia()" [disabled]="uploading()">
+                {{ uploading() ? 'Deleting...' : 'Delete Marked Media' }}
+              </button>
+            </div>
+          }
+
+          @if (error()) {
+            <div class="alert alert-error">{{ error() }}</div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

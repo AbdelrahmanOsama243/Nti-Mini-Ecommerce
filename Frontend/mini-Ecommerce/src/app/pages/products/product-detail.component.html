@@ -1,0 +1,57 @@
+<main class="detail-page">
+  <div class="breadcrumbs"><a routerLink="/">Home</a><span>/</span><a routerLink="/products">Shop</a><span>/</span><span>{{ product()?.name || 'Product' }}</span></div>
+  @if (loading()) {
+    <div class="detail-loading" role="status">Finding the details…</div>
+  } @else if (notFound()) {
+    <section class="detail-state"><p class="eyebrow">NO LONGER AVAILABLE</p><h1>This piece has moved on</h1><p>It may have sold out or is no longer available.</p><a class="btn btn-primary" routerLink="/products">Explore the collection</a></section>
+  } @else if (error()) {
+    <section class="detail-state"><h1>We couldn't load this piece</h1><p>{{ error() }}</p><button class="btn btn-primary" type="button" (click)="loadProduct(currentProductId())">Try again</button></section>
+  } @else if (product(); as product) {
+    <div class="detail-layout">
+      <div class="gallery">
+        <div class="main-image">
+          @if (selectedImage()) { <img [src]="selectedImage() | mediaUrl" [alt]="product.name" (error)="imageError($event)" /> }
+          @else { <span class="image-fallback">MORROW</span> }
+        </div>
+        @if (product.images.length > 1) {
+          <div class="thumbnails" aria-label="Product images">
+            @for (image of product.images; track image) {
+              <button type="button" [class.active]="image === selectedImage()" (click)="selectedImage.set(image)" [attr.aria-label]="'View image of ' + product.name">
+                <img [src]="image | mediaUrl" [alt]="product.name" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <section class="product-details">
+        <div class="badges">@if (product.isNew) {<span>New</span>} @if (product.isBestSeller) {<span>Bestseller</span>}</div>
+        <h1>{{ product.name }}</h1>
+        <p class="price">{{ product.price | number:'1.2-2' }}</p>
+        <p class="description">{{ product.description }}</p>
+        <div class="rule"></div>
+        <p class="availability" [class.out]="product.stock <= 0"><span></span>{{ stockLabel(product.stock) }}</p>
+        @if (isCustomer()) {
+          @if (product.stock > 0) {
+            <div class="purchase-row">
+              <div class="quantity-control" aria-label="Choose quantity">
+                <button type="button" aria-label="Decrease quantity" (click)="changeQuantity(-1)" [disabled]="quantity() <= 1">−</button>
+                <output aria-live="polite">{{ quantity() }}</output>
+                <button type="button" aria-label="Increase quantity" (click)="changeQuantity(1)" [disabled]="quantity() >= product.stock">+</button>
+              </div>
+              <button class="add-to-bag" type="button" (click)="addToCart()" [disabled]="adding() || !authReady()">{{ adding() ? 'Adding…' : 'Add to bag' }}</button>
+            </div>
+          }
+          @if (added()) { <p class="feedback" role="status">{{ quantity() }} added to your bag.</p> }
+          @if (cartError()) { <p class="error" role="alert">{{ cartError() }}</p> }
+        }
+        <div class="detail-facts">
+          <div><span>Season</span><strong>{{ product.seasons.join(', ') }}</strong></div>
+          <div><span>Availability</span><strong>{{ stockLabel(product.stock) }}</strong></div>
+          @if (product.categories.length) {
+            <div><span>Categories</span><strong>@for (category of product.categories; track $index) { {{ categoryLabel(category.mainCategory) }}@if (category.subCategory) { / {{ categoryLabel(category.subCategory) }} } }</strong></div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</main>
